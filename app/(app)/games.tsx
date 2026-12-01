@@ -5,14 +5,13 @@ import {
   StyleSheet,
   TextInput,
   View,
-  useColorScheme,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Screen } from '../../src/components/primitives/Screen';
 import { Spinner } from '../../src/components/primitives/Spinner';
 import { Text } from '../../src/components/primitives/Text';
 import { AppHeader } from '../../src/components/AppHeader';
-import { getThemeColors } from '../../src/theme/theme';
+import { useThemeColors } from '../../src/theme/theme';
 import { useAuthStore } from '../../src/state/useAuthStore';
 import {
   getGameCatalog,
@@ -20,7 +19,7 @@ import {
 } from '../../src/services/gameService';
 
 export default function GamesScreen() {
-  const colors = getThemeColors(useColorScheme());
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const [games, setGames] = useState<GameCatalogItem[]>([]);
@@ -211,7 +210,7 @@ interface GameArtworkProps {
 }
 
 function GameArtwork({ imageUrl, name }: GameArtworkProps) {
-  const colors = getThemeColors(useColorScheme());
+  const colors = useThemeColors();
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
@@ -246,7 +245,7 @@ interface GenreFilterProps {
 }
 
 function GenreFilter({ active, label, onPress }: GenreFilterProps) {
-  const colors = getThemeColors(useColorScheme());
+  const colors = useThemeColors();
 
   return (
     <Pressable

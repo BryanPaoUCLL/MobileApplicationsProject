@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View, useColorScheme } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppHeader } from '../../src/components/AppHeader';
 import { SpendingTabBar } from '../../src/components/SpendingTabBar';
@@ -7,11 +7,11 @@ import { Screen } from '../../src/components/primitives/Screen';
 import { Text } from '../../src/components/primitives/Text';
 import { mockPurchases, type PurchaseCategory } from '../../src/data/mockSpending';
 import { useAuthStore } from '../../src/state/useAuthStore';
-import { getThemeColors } from '../../src/theme/theme';
+import { useThemeColors } from '../../src/theme/theme';
 import { formatCurrency } from '../../src/utils/formatCurrency';
 
 export default function StatisticsScreen() {
-  const colors = getThemeColors(useColorScheme());
+  const colors = useThemeColors();
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? 'en';
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -143,7 +143,7 @@ interface StatisticCardProps {
 }
 
 function StatisticCard({ label, value }: StatisticCardProps) {
-  const colors = getThemeColors(useColorScheme());
+  const colors = useThemeColors();
 
   return (
     <View style={[styles.summaryCard, { backgroundColor: colors.accentSoft, borderColor: colors.accent }]}>

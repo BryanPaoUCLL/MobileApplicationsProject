@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View, useColorScheme } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { getThemeColors } from '../theme/theme';
+import { useThemeColors } from '../theme/theme';
 import { Text } from './primitives/Text';
 
 type SpendingTab = 'overview' | 'statistics';
@@ -12,7 +12,7 @@ interface SpendingTabBarProps {
 }
 
 export function SpendingTabBar({ activeTab }: SpendingTabBarProps) {
-  const colors = getThemeColors(useColorScheme());
+  const colors = useThemeColors();
   const { t } = useTranslation();
 
   const tabs: Array<{

@@ -1,4 +1,5 @@
-import type { ColorSchemeName } from 'react-native';
+import { useColorScheme, type ColorSchemeName } from 'react-native';
+import { useAppearanceStore } from '../state/useAppearanceStore';
 
 const sharedColors = {
   accent: '#F6C445',
@@ -34,4 +35,16 @@ export function getThemeColors(colorScheme: ColorSchemeName) {
     ...sharedColors,
     ...(colorScheme === 'dark' ? darkColors : lightColors),
   };
+}
+
+/** Story_001: Observe the device scheme while the user has selected System. */
+export function useAppColorScheme() {
+  const systemScheme = useColorScheme();
+  const appearance = useAppearanceStore((state) => state.appearance);
+  return appearance === 'system' ? systemScheme : appearance;
+}
+
+/** Story_001: Resolve the same palette in screens and shared controls. */
+export function useThemeColors() {
+  return getThemeColors(useAppColorScheme());
 }

@@ -1,17 +1,17 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View, useColorScheme } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppHeader } from '../src/components/AppHeader';
 import { Screen } from '../src/components/primitives/Screen';
 import { Text } from '../src/components/primitives/Text';
 import { useAuthStore } from '../src/state/useAuthStore';
-import { getThemeColors } from '../src/theme/theme';
+import { useThemeColors } from '../src/theme/theme';
 
 const featureKeys = ['track', 'compare', 'understand'] as const;
 
 export default function LandingScreen() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const colors = getThemeColors(useColorScheme());
+  const colors = useThemeColors();
   const { t } = useTranslation();
 
   return (

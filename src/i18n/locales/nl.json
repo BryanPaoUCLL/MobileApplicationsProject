@@ -4,6 +4,7 @@
     "logout": "Afmelden"
   },
   "navigation": {
+    "settings": "Instellingen",
     "dashboard": "Overzicht",
     "overview": "Overzicht",
     "statistics": "Statistieken",
@@ -73,6 +74,24 @@
     "byGame": "Uitgaven per game",
     "loginPromptTitle": "Meld je aan om je statistieken te bekijken",
     "loginPromptDescription": "Je uitgavenverdeling en trends verschijnen hier."
+  },
+  "settings": {
+    "appearance": "Weergave",
+    "appearanceError": "Je weergavevoorkeur kon niet worden opgeslagen. Probeer opnieuw.",
+    "profile": "Profiel",
+    "profileGuest": "Meld je aan om je profiel te bewerken.",
+    "displayName": "Weergavenaam",
+    "loadError": "Je profiel kon niet worden geladen.",
+    "retry": "Opnieuw proberen",
+    "invalidName": "Gebruik een weergavenaam van 1 tot 80 tekens.",
+    "save": "Profiel opslaan",
+    "saved": "Profiel opgeslagen.",
+    "saveError": "Je profiel kon niet worden opgeslagen. Probeer opnieuw.",
+    "theme": {
+      "system": "Systeem",
+      "light": "Licht",
+      "dark": "Donker"
+    }
   },
   "games": {
     "title": "Gamecatalogus",

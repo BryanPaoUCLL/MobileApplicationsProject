@@ -7,13 +7,12 @@ import {
   Pressable,
   StyleSheet,
   View,
-  useColorScheme,
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../state/useAuthStore';
-import { getThemeColors } from '../theme/theme';
+import { useThemeColors } from '../theme/theme';
 import { Text } from './primitives/Text';
 
 interface AppHeaderProps {
@@ -21,14 +20,14 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({ authenticated = false }: AppHeaderProps) {
-  const colors = getThemeColors(useColorScheme());
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const logout = useAuthStore((state) => state.logout);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isMobile = width < 700;
 
-  const navigate = (path: '/' | '/login' | '/overview' | '/games') => {
+  const navigate = (path: '/' | '/login' | '/overview' | '/games' | '/settings') => {
     setIsMenuOpen(false);
     router.push(path);
   };
@@ -92,6 +91,9 @@ export function AppHeader({ authenticated = false }: AppHeaderProps) {
                 <Pressable onPress={() => navigate('/games')} style={styles.desktopLink}>
                   <Text weight="bold">{t('navigation.games')}</Text>
                 </Pressable>
+                <Pressable onPress={() => navigate('/settings')} style={styles.desktopLink}>
+                  <Text weight="bold">{t('navigation.settings')}</Text>
+                </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => void handleLogout()}
@@ -116,6 +118,9 @@ export function AppHeader({ authenticated = false }: AppHeaderProps) {
                 </Pressable>
                 <Pressable onPress={() => navigate('/games')} style={styles.desktopLink}>
                   <Text weight="bold">{t('navigation.games')}</Text>
+                </Pressable>
+                <Pressable onPress={() => navigate('/settings')} style={styles.desktopLink}>
+                  <Text weight="bold">{t('navigation.settings')}</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -164,6 +169,7 @@ export function AppHeader({ authenticated = false }: AppHeaderProps) {
                   <MenuItem label={t('navigation.home')} onPress={() => navigate('/')} />
                   <MenuItem label={t('navigation.overview')} onPress={() => navigate('/overview')} />
                   <MenuItem label={t('navigation.games')} onPress={() => navigate('/games')} />
+                  <MenuItem label={t('navigation.settings')} onPress={() => navigate('/settings')} />
                   <MenuItem label={t('common.logout')} onPress={() => void handleLogout()} />
                 </>
               ) : (
@@ -171,6 +177,7 @@ export function AppHeader({ authenticated = false }: AppHeaderProps) {
                   <MenuItem label={t('navigation.home')} onPress={() => navigate('/')} />
                   <MenuItem label={t('navigation.overview')} onPress={() => navigate('/overview')} />
                   <MenuItem label={t('navigation.games')} onPress={() => navigate('/games')} />
+                  <MenuItem label={t('navigation.settings')} onPress={() => navigate('/settings')} />
                   <MenuItem label={t('common.login')} onPress={() => navigate('/login')} />
                 </>
               )}
@@ -195,7 +202,7 @@ interface MenuItemProps {
 }
 
 function MenuItem({ label, onPress }: MenuItemProps) {
-  const colors = getThemeColors(useColorScheme());
+  const colors = useThemeColors();
 
   return (
     <Pressable

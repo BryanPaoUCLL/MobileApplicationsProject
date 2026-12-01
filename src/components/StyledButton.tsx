@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, useColorScheme } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { Spinner } from './primitives/Spinner';
 import { Text } from './primitives/Text';
-import { getThemeColors } from '../theme/theme';
+import { useThemeColors } from '../theme/theme';
 
 interface StyledButtonProps {
   label: string;
@@ -18,7 +18,7 @@ export function StyledButton({
   isLoading = false,
   testID,
 }: StyledButtonProps) {
-  const colors = getThemeColors(useColorScheme());
+  const colors = useThemeColors();
 
   return (
     <Pressable

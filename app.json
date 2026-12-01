@@ -4,17 +4,12 @@
     "slug": "lavish-gamers",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/favicon.png",
     "scheme": "lavishgamers",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
-    },
-    "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#F6C445"
-      }
     },
     "web": {
       "bundler": "metro",

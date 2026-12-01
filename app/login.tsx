@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, View, useColorScheme } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Redirect, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,7 +8,7 @@ import { InputField } from "../src/components/primitives/InputField";
 import { StyledButton } from "../src/components/StyledButton";
 import { Stack } from "../src/components/primitives/Stack";
 import { Text } from "../src/components/primitives/Text";
-import { getThemeColors } from "../src/theme/theme";
+import { useThemeColors } from "../src/theme/theme";
 import { useTranslation } from "react-i18next";
 
 export default function LoginScreen() {
@@ -16,7 +16,7 @@ export default function LoginScreen() {
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState("");
 	const { login, isAuthenticated, isInitialized, isLoading } = useAuthStore();
-	const colors = getThemeColors(useColorScheme());
+	const colors = useThemeColors();
 	const { t } = useTranslation();
 
 	if (isInitialized && isAuthenticated) {

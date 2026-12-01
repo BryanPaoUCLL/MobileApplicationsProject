@@ -1,5 +1,5 @@
-import { Text as RNText, StyleSheet, useColorScheme } from 'react-native';
-import { getThemeColors } from '../../theme/theme';
+import { Text as RNText, StyleSheet } from 'react-native';
+import { useThemeColors } from '../../theme/theme';
 
 interface TextProps {
   children: React.ReactNode;
@@ -18,7 +18,7 @@ export function Text({
   align = 'left',
   numberOfLines,
 }: TextProps) {
-  const colors = getThemeColors(useColorScheme());
+  const colors = useThemeColors();
 
   return (
     <RNText

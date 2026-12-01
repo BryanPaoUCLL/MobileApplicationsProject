@@ -93,6 +93,12 @@ npx expo serve
 
 The hosted Supabase database is available at `https://ifxqlzkptuhewqqfqqng.supabase.co`. Database changes are stored in `supabase/migrations`.
 
+## Native feature: follow device appearance
+
+1. Open the installed Android or iOS app and go to **Menu → Settings → Appearance**.
+2. Select **System**, switch between light and dark mode in the phone's settings, and return to the app. Settings and the other screens should follow the phone's appearance.
+3. Select **Light** or **Dark** in the app, change the phone's appearance again, and relaunch the app. It should keep the selected override.
+
 ## Author
 
 Bryan Pao — Mobile Applications, UCLL

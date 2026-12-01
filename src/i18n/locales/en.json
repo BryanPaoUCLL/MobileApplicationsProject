@@ -4,6 +4,7 @@
     "logout": "Log out"
   },
   "navigation": {
+    "settings": "Settings",
     "dashboard": "Dashboard",
     "overview": "Overview",
     "statistics": "Statistics",
@@ -73,6 +74,24 @@
     "byGame": "Spending by game",
     "loginPromptTitle": "Log in to view your statistics",
     "loginPromptDescription": "Your spending breakdowns and trends will appear here."
+  },
+  "settings": {
+    "appearance": "Appearance",
+    "appearanceError": "Could not save your appearance preference. Try again.",
+    "profile": "Profile",
+    "profileGuest": "Log in to edit your profile.",
+    "displayName": "Display name",
+    "loadError": "Could not load your profile.",
+    "retry": "Try again",
+    "invalidName": "Use a display name between 1 and 80 characters.",
+    "save": "Save profile",
+    "saved": "Profile saved.",
+    "saveError": "Could not save your profile. Try again.",
+    "theme": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
   },
   "games": {
     "title": "Games catalogue",

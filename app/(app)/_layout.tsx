@@ -1,12 +1,12 @@
 import { Stack } from 'expo-router';
-import { StyleSheet, useColorScheme, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Spinner } from '../../src/components/primitives/Spinner';
 import { useAuthStore } from '../../src/state/useAuthStore';
-import { getThemeColors } from '../../src/theme/theme';
+import { useThemeColors } from '../../src/theme/theme';
 
 export default function AppLayout() {
   const isInitialized = useAuthStore((state) => state.isInitialized);
-  const colors = getThemeColors(useColorScheme());
+  const colors = useThemeColors();
 
   if (!isInitialized) {
     return (
@@ -22,11 +22,13 @@ export default function AppLayout() {
         headerShown: false,
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.text,
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       <Stack.Screen name="overview" />
       <Stack.Screen name="statistics" />
       <Stack.Screen name="games" />
+      <Stack.Screen name="settings" />
       <Stack.Screen name="details/[id]" />
     </Stack>
   );

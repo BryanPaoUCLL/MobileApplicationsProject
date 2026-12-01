@@ -1,15 +1,16 @@
-import { ScrollView, View, StyleSheet, useColorScheme } from 'react-native';
+import { ScrollView, View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getThemeColors } from '../../theme/theme';
+import { useThemeColors } from '../../theme/theme';
 
 interface ScreenProps {
   children: React.ReactNode;
   padding?: 'none' | 'sm' | 'md' | 'lg';
   scrollable?: boolean;
+  keyboardShouldPersistTaps?: 'handled';
 }
 
-export function Screen({ children, padding = 'md', scrollable = true }: ScreenProps) {
-  const colors = getThemeColors(useColorScheme());
+export function Screen({ children, padding = 'md', scrollable = true, keyboardShouldPersistTaps }: ScreenProps) {
+  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const paddingValue = paddingValues[padding];
   const safeAreaStyle = {
@@ -34,6 +35,7 @@ export function Screen({ children, padding = 'md', scrollable = true }: ScreenPr
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps={keyboardShouldPersistTaps}
       style={[styles.scroll, { backgroundColor: colors.background }]}
       contentContainerStyle={[styles.content, styles[padding], safeAreaStyle]}
     >

@@ -1,6 +1,6 @@
-import { TextInput, View, StyleSheet, useColorScheme } from 'react-native';
+import { TextInput, View, StyleSheet } from 'react-native';
 import { Text } from './Text';
-import { getThemeColors } from '../../theme/theme';
+import { useThemeColors } from '../../theme/theme';
 
 interface InputFieldProps {
   label: string;
@@ -8,6 +8,7 @@ interface InputFieldProps {
   onChangeText: (text: string) => void;
   placeholder?: string;
   secureTextEntry?: boolean;
+  editable?: boolean;
   error?: string;
   testID?: string;
 }
@@ -18,15 +19,18 @@ export function InputField({
   onChangeText,
   placeholder,
   secureTextEntry = false,
+  editable = true,
   error,
   testID,
 }: InputFieldProps) {
-  const colors = getThemeColors(useColorScheme());
+  const colors = useThemeColors();
 
   return (
     <View style={styles.container}>
       <Text size="sm" weight="medium">{label}</Text>
       <TextInput
+        accessibilityLabel={label}
+        editable={editable}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
