@@ -24,6 +24,18 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "bc2b1ad2-f886-47c8-8cb3-20de7d63816f"
+      }
+    },
+    "owner": "bryanp_ucll",
+    "android": {
+      "package": "com.bryanpao.lavishgamers"
     }
   }
 }
