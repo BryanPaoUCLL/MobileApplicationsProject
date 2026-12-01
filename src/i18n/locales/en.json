@@ -136,6 +136,17 @@
     "daysAgo_one": "{{count}} day ago",
     "daysAgo_other": "{{count}} days ago"
   },
+  "gameDetails": {
+    "back": "Back to Overview",
+    "backToGames": "Back to Games",
+    "open": "Open game details for {{name}}",
+    "notFound": "Game not found",
+    "publisher": "Publisher: {{name}}",
+    "microtransactions": "Microtransactions",
+    "samplePurchases": "Example purchases for this game.",
+    "noPurchases": "There are no example purchases for this game.",
+    "guestPurchases": "Log in to see example purchases for this game."
+  },
   "details": {
     "title": "Purchase details",
     "id": "ID: {{id}}",

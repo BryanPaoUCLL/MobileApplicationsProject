@@ -17,6 +17,12 @@ export default function OverviewScreen() {
 	const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 	const visiblePurchases = isAuthenticated ? mockPurchases : [];
 	const totalSpentMinor = visiblePurchases.reduce((total, purchase) => total + purchase.amountMinor, 0);
+	const spendingByGame = new Map<string, number>();
+	for (const { gameName, amountMinor } of visiblePurchases) {
+		spendingByGame.set(gameName, (spendingByGame.get(gameName) ?? 0) + amountMinor);
+	}
+	const topGame = [...spendingByGame.entries()].sort((first, second) => second[1] - first[1])[0]?.[0];
+	const openGame = (name: string) => router.push({ pathname: "/game", params: { name } });
 
 	return (
 		<Screen padding="none" scrollable={false}>
@@ -50,9 +56,11 @@ export default function OverviewScreen() {
 							<Text color={colors.mutedText} size="sm">
 								{t("overview.topGame")}
 							</Text>
-							<Text size="lg" weight="bold">
-								{isAuthenticated ? "Overwatch 2" : "—"}
-							</Text>
+							{topGame ? (
+								<Pressable accessibilityRole="button" hitSlop={8} onPress={() => openGame(topGame)}>
+									<Text size="lg" weight="bold" color={colors.accentText}>{topGame} ›</Text>
+								</Pressable>
+							) : <Text size="lg" weight="bold">—</Text>}
 						</View>
 					</View>
 				</View>
@@ -67,7 +75,8 @@ export default function OverviewScreen() {
 							<Pressable
 								accessibilityRole="button"
 								key={purchase.id}
-								onPress={() => router.push({ pathname: "/details/[id]", params: { id: purchase.id } })}
+								accessibilityHint={t("gameDetails.open", { name: purchase.gameName })}
+								onPress={() => openGame(purchase.gameName)}
 								style={({ pressed }) => [
 									styles.purchaseCard,
 									{ backgroundColor: colors.surface, borderColor: colors.border },

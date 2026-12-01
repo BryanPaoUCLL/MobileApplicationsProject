@@ -136,6 +136,17 @@
     "daysAgo_one": "{{count}} dag geleden",
     "daysAgo_other": "{{count}} dagen geleden"
   },
+  "gameDetails": {
+    "back": "Terug naar overzicht",
+    "backToGames": "Terug naar games",
+    "open": "Open gamedetails voor {{name}}",
+    "notFound": "Game niet gevonden",
+    "publisher": "Uitgever: {{name}}",
+    "microtransactions": "Microtransacties",
+    "samplePurchases": "Voorbeeldaankopen voor deze game.",
+    "noPurchases": "Er zijn geen voorbeeldaankopen voor deze game.",
+    "guestPurchases": "Meld je aan om voorbeeldaankopen voor deze game te zien."
+  },
   "details": {
     "title": "Aankoopdetails",
     "id": "ID: {{id}}",

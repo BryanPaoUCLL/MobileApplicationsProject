@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lavish-gamers-v4';
+const CACHE_NAME = 'lavish-gamers-v5';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -7,6 +7,7 @@ const APP_SHELL = [
   '/overview.html',
   '/statistics.html',
   '/games.html',
+  '/game.html',
   '/settings.html',
   '/manifest.webmanifest',
   '/icons/icon-512.png',
@@ -86,6 +87,7 @@ async function handleNavigationRequest(request, pathname) {
       '/overview': '/overview.html',
       '/statistics': '/statistics.html',
       '/games': '/games.html',
+      '/game': '/game.html',
       '/settings': '/settings.html',
     };
     const fallbackPath = routeFallbacks[pathname] ?? '/index.html';

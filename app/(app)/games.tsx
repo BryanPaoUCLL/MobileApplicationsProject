@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Image,
@@ -156,36 +157,44 @@ export default function GamesScreen() {
           )}
 
           {!isLoading && !loadError && filteredGames.map((game) => (
-            <View
+            <Link
               key={game.id}
+              href={{ pathname: '/game', params: { name: game.name, from: 'games' } }}
+              push
+              asChild
               style={[
                 styles.gameCard,
                 { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
             >
-              <GameArtwork imageUrl={game.coverImageUrl} name={game.name} />
+              <Pressable
+                accessibilityRole="link"
+                accessibilityHint={t('gameDetails.open', { name: game.name })}
+              >
+                <GameArtwork imageUrl={game.coverImageUrl} name={game.name} />
 
-              <View style={styles.gameInfo}>
-                <Text size="lg" weight="bold">
-                  {game.name}
-                </Text>
-                <Text color={colors.mutedText}>
-                  {game.publisher ?? t('games.unknownPublisher')}
-                </Text>
-                <View style={styles.genreList}>
-                  {game.genres.map((genre) => (
-                    <View
-                      key={genre}
-                      style={[styles.genreTag, { backgroundColor: colors.accentSoft }]}
-                    >
-                      <Text size="sm" color={colors.accentText} weight="bold">
-                        {genre}
-                      </Text>
-                    </View>
-                  ))}
+                <View style={styles.gameInfo}>
+                  <Text size="lg" weight="bold">
+                    {game.name}
+                  </Text>
+                  <Text color={colors.mutedText}>
+                    {game.publisher ?? t('games.unknownPublisher')}
+                  </Text>
+                  <View style={styles.genreList}>
+                    {game.genres.map((genre) => (
+                      <View
+                        key={genre}
+                        style={[styles.genreTag, { backgroundColor: colors.accentSoft }]}
+                      >
+                        <Text size="sm" color={colors.accentText} weight="bold">
+                          {genre}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
                 </View>
-              </View>
-            </View>
+              </Pressable>
+            </Link>
           ))}
 
           {!isLoading && !loadError && filteredGames.length === 0 && (
