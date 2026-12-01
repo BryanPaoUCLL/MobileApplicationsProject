@@ -1,5 +1,13 @@
 import type { PropsWithChildren } from 'react';
 import { ScrollViewStyleReset } from 'expo-router/html';
+import { getThemeColors } from '../src/theme/theme';
+
+const initialBackground = `
+  body { background-color: ${getThemeColors('light').background}; }
+  @media (prefers-color-scheme: dark) {
+    body { background-color: ${getThemeColors('dark').background}; }
+  }
+`;
 
 export default function RootHtml({ children }: PropsWithChildren) {
   return (
@@ -19,6 +27,7 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="apple-touch-icon" href="/icons/icon-512.png" />
         <ScrollViewStyleReset />
+        <style>{initialBackground}</style>
       </head>
       <body>{children}</body>
     </html>

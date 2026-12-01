@@ -21,6 +21,7 @@
     ".expo/types/**/*.ts"
   ],
   "exclude": [
-    "cypress"
+    "cypress",
+    "supabase/functions"
   ]
 }

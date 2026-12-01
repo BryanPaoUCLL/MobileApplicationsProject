@@ -39,6 +39,26 @@
       }
     }
   },
+  "register": {
+    "close": "Registratie sluiten en terugkeren naar home",
+    "prompt": "Heb je nog geen account?",
+    "title": "Maak een account aan",
+    "codeLabel": "Verificatiecode",
+    "resend": "Stuur een nieuwe code",
+    "backToLogin": "Terug naar aanmelden",
+    "checkInbox": "Controleer je inbox en voer de code binnen 10 minuten in.",
+    "invalidEmail": "Voer een geldig e-mailadres in.",
+    "invalidPassword": "Gebruik een wachtwoord van minstens 6 tekens.",
+    "invalidCode": "Voer een geldige code van zes cijfers in. Vraag een nieuwe code aan als die is verlopen.",
+    "errors": {
+      "send": "Er kon geen code worden verzonden. Probeer het zo opnieuw.",
+      "create": "Je account kon niet worden aangemaakt. Probeer opnieuw of vraag een nieuwe code aan.",
+      "rateLimited": "Je hebt te vaak een code aangevraagd. Wacht even voor je opnieuw probeert.",
+      "weakPassword": "Gebruik een sterker wachtwoord dat aan de vereisten voldoet.",
+      "accountExists": "Er bestaat al een account met dit e-mailadres. Probeer je aan te melden."
+    },
+    "send": "Stuur een verificatiecode"
+  },
   "login": {
     "title": "Welkom terug",
     "emailLabel": "E-mailadres",

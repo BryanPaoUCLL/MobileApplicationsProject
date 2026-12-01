@@ -10,8 +10,8 @@ export default function AppLayout() {
 
   if (!isInitialized) {
     return (
-      <View style={styles.loadingContainer}>
-        <Spinner size="large" />
+      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+        <Spinner size="large" color={colors.accentText} />
       </View>
     );
   }
@@ -25,8 +25,8 @@ export default function AppLayout() {
         contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Screen name="overview" />
-      <Stack.Screen name="statistics" />
+      <Stack.Screen name="overview" options={{ animation: 'none' }} />
+      <Stack.Screen name="statistics" options={{ animation: 'none' }} />
       <Stack.Screen name="games" />
       <Stack.Screen name="settings" />
       <Stack.Screen name="details/[id]" />

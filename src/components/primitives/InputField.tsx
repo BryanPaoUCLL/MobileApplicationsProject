@@ -1,4 +1,4 @@
-import { TextInput, View, StyleSheet } from 'react-native';
+import { TextInput, View, StyleSheet, type TextInputProps } from 'react-native';
 import { Text } from './Text';
 import { useThemeColors } from '../../theme/theme';
 
@@ -11,6 +11,8 @@ interface InputFieldProps {
   editable?: boolean;
   error?: string;
   testID?: string;
+  inputMode?: TextInputProps['inputMode'];
+  autoComplete?: TextInputProps['autoComplete'];
 }
 
 export function InputField({
@@ -22,6 +24,8 @@ export function InputField({
   editable = true,
   error,
   testID,
+  inputMode,
+  autoComplete,
 }: InputFieldProps) {
   const colors = useThemeColors();
 
@@ -46,6 +50,8 @@ export function InputField({
           error !== undefined && { borderColor: colors.danger },
         ]}
         testID={testID}
+        inputMode={inputMode}
+        autoComplete={autoComplete}
         autoCapitalize="none"
       />
       {error !== undefined && <Text size="sm" color={colors.danger}>{error}</Text>}

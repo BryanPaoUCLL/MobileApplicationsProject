@@ -1,4 +1,4 @@
-import type { Session } from '@supabase/supabase-js';
+import { FunctionsHttpError, type Session } from '@supabase/supabase-js';
 import type { User } from '../types/User';
 import { getSupabaseClient } from '../lib/supabase';
 
@@ -29,6 +29,25 @@ export async function login(email: string, password: string): Promise<User> {
   }
 
   return mapSessionToUser(data.session);
+}
+
+export async function sendRegistrationCode(email: string): Promise<void> {
+  await requestRegistration({ action: 'send', email });
+}
+
+export async function createVerifiedAccount(email: string, password: string, code: string): Promise<void> {
+  await requestRegistration({ action: 'create', email, password, code });
+}
+
+async function requestRegistration(
+  body: { action: 'send'; email: string } | { action: 'create'; email: string; password: string; code: string },
+): Promise<void> {
+  const { data, error } = await getSupabaseClient().functions.invoke('register-account', { body });
+  if (error instanceof FunctionsHttpError) {
+    const response = await error.context.json().catch(() => null);
+    throw new Error(typeof response?.error === 'string' ? response.error : 'unavailable');
+  }
+  if (error || data?.ok !== true) throw new Error('unavailable');
 }
 
 export async function logout(): Promise<void> {

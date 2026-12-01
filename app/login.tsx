@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { Redirect, router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { StyleSheet, View } from "react-native";
+import { Link, Redirect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuthStore } from "../src/state/useAuthStore";
+import { AuthCloseButton } from "../src/components/AuthCloseButton";
 import { InputField } from "../src/components/primitives/InputField";
 import { StyledButton } from "../src/components/StyledButton";
 import { Stack } from "../src/components/primitives/Stack";
@@ -35,21 +35,7 @@ export default function LoginScreen() {
 
 	return (
 		<SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-			<View style={styles.closeRow}>
-				<Pressable
-					accessibilityLabel={t("login.close")}
-					accessibilityRole="button"
-					hitSlop={8}
-					onPress={() => router.replace("/")}
-					style={({ pressed }) => [
-						styles.closeButton,
-						{ backgroundColor: colors.surface, borderColor: colors.border },
-						pressed && styles.pressed,
-					]}
-				>
-					<Ionicons color={colors.text} name="close" size={28} />
-				</Pressable>
-			</View>
+			<AuthCloseButton label={t("login.close")} onPress={() => router.replace("/")} />
 			<View style={styles.formContainer}>
 				<Stack gap="lg" padding="lg">
 					<Text size="xl" weight="bold" align="center">
@@ -76,6 +62,12 @@ export default function LoginScreen() {
 						isLoading={isLoading}
 						testID="login-button"
 					/>
+					<Text align="center" color={colors.mutedText}>
+						{t("register.prompt")}{" "}
+						<Link href="/register">
+							<Text weight="bold" color={colors.accentText}>{t("register.title")}</Text>
+						</Link>
+					</Text>
 				</Stack>
 			</View>
 		</SafeAreaView>
@@ -84,26 +76,9 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
 	container: { flex: 1 },
-	closeRow: {
-		minHeight: 56,
-		alignItems: "flex-end",
-		justifyContent: "center",
-		paddingHorizontal: 20,
-	},
-	closeButton: {
-		width: 44,
-		height: 44,
-		alignItems: "center",
-		justifyContent: "center",
-		borderWidth: 1,
-		borderRadius: 12,
-	},
 	formContainer: {
 		width: "100%",
 		maxWidth: 480,
 		alignSelf: "center",
-	},
-	pressed: {
-		opacity: 0.72,
 	},
 });

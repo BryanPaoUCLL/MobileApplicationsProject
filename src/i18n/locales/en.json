@@ -39,6 +39,26 @@
       }
     }
   },
+  "register": {
+    "close": "Close registration and return home",
+    "prompt": "Don’t have an account?",
+    "title": "Create an account",
+    "codeLabel": "Verification code",
+    "resend": "Send a new code",
+    "backToLogin": "Back to log in",
+    "checkInbox": "Check your inbox, then enter the code within 10 minutes.",
+    "invalidEmail": "Enter a valid email address.",
+    "invalidPassword": "Use a password with at least 6 characters.",
+    "invalidCode": "Enter a valid six-digit code. If it expired, request a new one.",
+    "errors": {
+      "send": "Could not send a code. Try again shortly.",
+      "create": "Could not create your account. Try again or request a new code.",
+      "rateLimited": "Too many code requests. Wait before requesting another one.",
+      "weakPassword": "Use a stronger password that meets the project’s password requirements.",
+      "accountExists": "An account already uses this email. Try logging in."
+    },
+    "send": "Send verification code"
+  },
   "login": {
     "title": "Welcome back",
     "emailLabel": "Email",
