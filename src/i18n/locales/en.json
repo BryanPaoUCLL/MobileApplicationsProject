@@ -95,7 +95,9 @@
   },
   "statistics": {
     "title": "Spending statistics",
-    "subtitle": "See how your gaming spending is distributed.",
+    "subtitle": "A breakdown of all your tracked purchases.",
+    "conversionUnavailable": "Conversion unavailable. Showing statistics by original currency.",
+    "noGame": "No game assigned",
     "totalSpent": "Total spent",
     "averagePurchase": "Average purchase",
     "byCategory": "Spending by category",
@@ -144,8 +146,6 @@
     "battle_pass": "Battle pass",
     "daily_rewards_pass": "Daily rewards pass",
     "dlc": "Add-on",
-    "virtualCurrency": "Virtual currency",
-    "battlePass": "Battle pass",
     "subscription": "Subscription",
     "cosmetic": "Cosmetic"
   },

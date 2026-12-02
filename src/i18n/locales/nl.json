@@ -95,7 +95,9 @@
   },
   "statistics": {
     "title": "Uitgavenstatistieken",
-    "subtitle": "Bekijk hoe je game-uitgaven verdeeld zijn.",
+    "subtitle": "Een overzicht van al je geregistreerde aankopen.",
+    "conversionUnavailable": "Omrekening niet beschikbaar. Statistieken staan per oorspronkelijke valuta.",
+    "noGame": "Geen game gekoppeld",
     "totalSpent": "Totaal uitgegeven",
     "averagePurchase": "Gemiddelde aankoop",
     "byCategory": "Uitgaven per categorie",
@@ -144,8 +146,6 @@
     "battle_pass": "Battle pass",
     "daily_rewards_pass": "Pas met dagelijkse beloningen",
     "dlc": "Uitbreiding",
-    "virtualCurrency": "Virtuele valuta",
-    "battlePass": "Battle pass",
     "subscription": "Abonnement",
     "cosmetic": "Cosmetisch"
   },

@@ -24,7 +24,7 @@ export default function HistoryScreen() {
 function HistoryContent({ userId }: { userId?: string }) {
   const { t, i18n } = useTranslation();
   const colors = useThemeColors();
-  const { state, refresh, removal, remove } = usePurchases(userId, 'history');
+  const { state, refresh, removal, remove } = usePurchases(userId, 'all');
   const purchases = state.status === 'ready' ? state.purchases : [];
   const preference = usePreferredCurrency(userId);
   const preferred = preference.state.status === 'ready' ? preference.state.currency : undefined;

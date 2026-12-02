@@ -2,119 +2,41 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppHeader } from '../../src/components/AppHeader';
-import { SpendingTabBar } from '../../src/components/SpendingTabBar';
 import { Screen } from '../../src/components/primitives/Screen';
+import { Spinner } from '../../src/components/primitives/Spinner';
 import { Text } from '../../src/components/primitives/Text';
-import { mockPurchases, type PurchaseCategory } from '../../src/data/mockSpending';
+import { SpendingTabBar } from '../../src/components/SpendingTabBar';
+import { StyledButton } from '../../src/components/StyledButton';
+import { convertPurchase } from '../../src/services/exchangeRateService';
+import type { PreferredCurrency } from '../../src/services/profileService';
+import type { Purchase } from '../../src/services/purchaseService';
 import { useAuthStore } from '../../src/state/useAuthStore';
+import { useExchangeRates } from '../../src/state/useExchangeRates';
+import { usePreferredCurrency } from '../../src/state/usePreferredCurrency';
+import { usePurchases } from '../../src/state/usePurchases';
 import { useThemeColors } from '../../src/theme/theme';
 import { formatCurrency } from '../../src/utils/formatCurrency';
 
+type PurchaseAmount = { purchase: Purchase; amountMinor: number };
+
 export default function StatisticsScreen() {
   const colors = useThemeColors();
-  const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? 'en';
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const purchases = isAuthenticated ? mockPurchases : [];
-  const totalSpentMinor = purchases.reduce((total, purchase) => total + purchase.amountMinor, 0);
-  const averageSpentMinor = purchases.length > 0 ? Math.round(totalSpentMinor / purchases.length) : 0;
-
-  const categoryTotals = purchases.reduce<Partial<Record<PurchaseCategory, number>>>((totals, purchase) => {
-    totals[purchase.category] = (totals[purchase.category] ?? 0) + purchase.amountMinor;
-    return totals;
-  }, {});
-
-  const gameTotals = purchases.reduce<Record<string, number>>((totals, purchase) => {
-    totals[purchase.gameName] = (totals[purchase.gameName] ?? 0) + purchase.amountMinor;
-    return totals;
-  }, {});
-
-  const topGames = Object.entries(gameTotals).sort(([, first], [, second]) => second - first);
+  const { t } = useTranslation();
+  const userId = useAuthStore((state) => state.user?.id);
 
   return (
     <Screen padding="none" scrollable={false}>
-      <AppHeader authenticated={isAuthenticated} />
+      <AppHeader authenticated={Boolean(userId)} />
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.page}>
           <View style={styles.intro}>
-            <Text size="xl" weight="bold">
-              {t('statistics.title')}
-            </Text>
+            <Text size="xl" weight="bold">{t('statistics.title')}</Text>
             <Text color={colors.mutedText}>{t('statistics.subtitle')}</Text>
           </View>
-
-          <View style={styles.summaryGrid}>
-            <StatisticCard
-              label={t('statistics.totalSpent')}
-              value={formatCurrency(totalSpentMinor, 'EUR', language)}
-            />
-            <StatisticCard
-              label={t('statistics.averagePurchase')}
-              value={formatCurrency(averageSpentMinor, 'EUR', language)}
-            />
-          </View>
-
-          {isAuthenticated ? (
-            <>
-              <View style={styles.section}>
-                <Text size="lg" weight="bold">
-                  {t('statistics.byCategory')}
-                </Text>
-                <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  {(Object.entries(categoryTotals) as Array<[PurchaseCategory, number]>).map(
-                    ([category, amount]) => {
-                      const percentage = totalSpentMinor > 0 ? (amount / totalSpentMinor) * 100 : 0;
-
-                      return (
-                        <View key={category} style={styles.breakdownRow}>
-                          <View style={styles.rowLabel}>
-                            <Text weight="bold">{t(`categories.${category}`)}</Text>
-                            <Text color={colors.mutedText}>{formatCurrency(amount, 'EUR', language)}</Text>
-                          </View>
-                          <View style={[styles.track, { backgroundColor: colors.border }]}>
-                            <View
-                              style={[
-                                styles.fill,
-                                { backgroundColor: colors.accent, width: `${percentage}%` },
-                              ]}
-                            />
-                          </View>
-                        </View>
-                      );
-                    },
-                  )}
-                </View>
-              </View>
-
-              <View style={styles.section}>
-                <Text size="lg" weight="bold">
-                  {t('statistics.byGame')}
-                </Text>
-                <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  {topGames.map(([game, amount], index) => (
-                    <View key={game} style={styles.gameRow}>
-                      <View style={[styles.rank, { backgroundColor: colors.accentSoft }]}>
-                        <Text color={colors.accentText} weight="bold">
-                          {index + 1}
-                        </Text>
-                      </View>
-                      <View style={styles.gameName}>
-                        <Text weight="bold">{game}</Text>
-                      </View>
-                      <Text>{formatCurrency(amount, 'EUR', language)}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            </>
-          ) : (
+          {userId ? <StatisticsContent key={userId} userId={userId} /> : (
             <View style={[styles.loginPrompt, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text size="lg" weight="bold" align="center">
-                {t('statistics.loginPromptTitle')}
-              </Text>
-              <Text color={colors.mutedText} align="center">
-                {t('statistics.loginPromptDescription')}
-              </Text>
+              <Text size="lg" weight="bold" align="center">{t('statistics.loginPromptTitle')}</Text>
+              <Text color={colors.mutedText} align="center">{t('statistics.loginPromptDescription')}</Text>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push('/login')}
@@ -124,9 +46,7 @@ export default function StatisticsScreen() {
                   pressed && styles.pressed,
                 ]}
               >
-                <Text color={colors.buttonText} weight="bold">
-                  {t('landing.loginCta')}
-                </Text>
+                <Text color={colors.buttonText} weight="bold">{t('landing.loginCta')}</Text>
               </Pressable>
             </View>
           )}
@@ -134,6 +54,139 @@ export default function StatisticsScreen() {
       </ScrollView>
       <SpendingTabBar activeTab="statistics" />
     </Screen>
+  );
+}
+
+function StatisticsContent({ userId }: { userId: string }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const { state, refresh } = usePurchases(userId, 'all');
+  const purchases = state.status === 'ready' ? state.purchases : [];
+  const preference = usePreferredCurrency(userId);
+  const preferred = preference.state.status === 'ready' ? preference.state.currency : undefined;
+  const needsRates = Boolean(preferred && purchases.some(({ currency }) => currency !== preferred.code));
+  const exchange = useExchangeRates(needsRates);
+  const rates = exchange.state.status === 'ready' ? exchange.state.rates : undefined;
+
+  if (state.status === 'loading') return <Spinner color={colors.accentText} />;
+  if (state.status === 'error') {
+    return (
+      <View style={styles.section}>
+        <Text color={colors.danger}>{t('purchase.loadError')}</Text>
+        <StyledButton label={t('games.retry')} variant="secondary" onPress={refresh} />
+      </View>
+    );
+  }
+  if (purchases.length === 0) {
+    return (
+      <View style={styles.section}>
+        <Text color={colors.mutedText}>{t('overview.noPurchases')}</Text>
+        <StyledButton label={t('navigation.games')} variant="secondary" onPress={() => router.push('/games')} />
+      </View>
+    );
+  }
+  if (preference.state.status === 'loading' || (needsRates && exchange.state.status === 'loading')) {
+    return <Spinner color={colors.accentText} />;
+  }
+
+  const converted = preferred ? purchases.flatMap((purchase): PurchaseAmount[] => {
+    const amountMinor = convertPurchase(purchase, preferred, rates);
+    return amountMinor === null ? [] : [{ purchase, amountMinor }];
+  }) : [];
+
+  if (preferred && converted.length === purchases.length) {
+    return (
+      <>
+        {needsRates && <Text size="sm" color={colors.mutedText}>{t('overview.estimatedTotal')}</Text>}
+        <StatisticsBreakdown amounts={converted} currency={preferred} />
+      </>
+    );
+  }
+
+  const groups = new Map<string, { currency: PreferredCurrency; amounts: PurchaseAmount[] }>();
+  for (const purchase of purchases) {
+    const code = purchase.currency;
+    const group = groups.get(code) ?? { currency: { code, minorUnit: purchase.minorUnit }, amounts: [] };
+    group.amounts.push({ purchase, amountMinor: purchase.amountMinor });
+    groups.set(code, group);
+  }
+
+  return (
+    <>
+      <View style={styles.section}>
+        <Text color={colors.mutedText}>{t('statistics.conversionUnavailable')}</Text>
+        <StyledButton label={t('games.retry')} variant="secondary" onPress={() => {
+          if (preference.state.status === 'error') preference.retry();
+          else exchange.retry();
+        }} />
+      </View>
+      {[...groups.values()].map(({ currency, amounts }) => (
+        <View key={currency.code} style={styles.section}>
+          <Text size="lg" weight="bold">{currency.code}</Text>
+          <StatisticsBreakdown amounts={amounts} currency={currency} />
+        </View>
+      ))}
+    </>
+  );
+}
+
+function StatisticsBreakdown({ amounts, currency }: { amounts: PurchaseAmount[]; currency: PreferredCurrency }) {
+  const { t, i18n } = useTranslation();
+  const colors = useThemeColors();
+  const categoryTotals = new Map<string, number>();
+  const gameTotals = new Map<string | null, number>();
+  let total = 0;
+  for (const { purchase: { category, gameName }, amountMinor } of amounts) {
+    total += amountMinor;
+    categoryTotals.set(category, (categoryTotals.get(category) ?? 0) + amountMinor);
+    gameTotals.set(gameName, (gameTotals.get(gameName) ?? 0) + amountMinor);
+  }
+
+  const average = Math.round(total / amounts.length);
+  const categoryRows = [...categoryTotals].sort(([, first], [, second]) => second - first);
+  const gameRows = [...gameTotals].sort(([, first], [, second]) => second - first);
+  const format = (amount: number) => formatCurrency(amount, currency.code, i18n.resolvedLanguage ?? 'en', currency.minorUnit);
+  const cardColors = { backgroundColor: colors.surface, borderColor: colors.border };
+
+  return (
+    <>
+      <View style={styles.summaryGrid}>
+        <StatisticCard label={t('statistics.totalSpent')} value={format(total)} />
+        <StatisticCard label={t('statistics.averagePurchase')} value={format(average)} />
+      </View>
+      <View style={styles.section}>
+        <Text size="lg" weight="bold">{t('statistics.byCategory')}</Text>
+        <View style={[styles.card, cardColors]}>
+          {categoryRows.map(([category, amount]) => (
+            <View key={category} style={styles.breakdownRow}>
+              <View style={styles.rowLabel}>
+                <Text weight="bold">{t(`categories.${category}`, { defaultValue: category })}</Text>
+                <Text color={colors.mutedText}>{format(amount)}</Text>
+              </View>
+              <View style={[styles.track, { backgroundColor: colors.border }]}>
+                <View style={[styles.fill, { backgroundColor: colors.accent, width: `${total > 0 ? amount / total * 100 : 0}%` }]} />
+              </View>
+            </View>
+          ))}
+        </View>
+      </View>
+      <View style={styles.section}>
+        <Text size="lg" weight="bold">{t('statistics.byGame')}</Text>
+        <View style={[styles.card, cardColors]}>
+          {gameRows.map(([game, amount], index) => (
+            <View key={game ?? 'no-game'} style={styles.gameRow}>
+              <View style={[styles.rank, { backgroundColor: colors.accentSoft }]}>
+                <Text color={colors.accentText} weight="bold">{index + 1}</Text>
+              </View>
+              <View style={styles.gameName}>
+                <Text weight="bold">{game ?? t('statistics.noGame')}</Text>
+              </View>
+              <Text>{format(amount)}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </>
   );
 }
 

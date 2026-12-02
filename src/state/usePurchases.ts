@@ -10,7 +10,7 @@ export type PurchaseRemoval =
   | { status: 'idle' | 'error' }
   | { status: 'armed' | 'removing'; id: string };
 
-export function usePurchases(userId?: string, scope: 'overview' | 'history' | { gameId: string } = 'overview') {
+export function usePurchases(userId?: string, scope: 'overview' | 'all' | { gameId: string } = 'overview') {
   const gameId = typeof scope === 'object' ? scope.gameId : undefined;
   const isOverview = scope === 'overview';
   const [revision, setRevision] = useState(0);

@@ -189,6 +189,20 @@ describe('Game details', () => {
     cy.contains('Last 30 days').parent().contains(/¥1,998/).should('be.visible');
     cy.contains('button:visible', 'Blessing of the Welkin Moon').should('contain.text', '€4.99 (JP¥998)');
     cy.contains('button:visible', '2 × 60 Genesis Crystals').should('not.contain.text', '(');
+    cy.then(() => { ratesUnavailable = true; });
+    cy.get('[role="tab"][aria-label="Statistics"]:visible').click();
+    cy.location('pathname').should('eq', '/statistics');
+    cy.contains('Conversion unavailable. Showing statistics by original currency.').should('be.visible');
+    cy.contains('€4.99').should('exist');
+    cy.contains(/¥1,000/).should('exist');
+    cy.contains('button', /^Try again$/).click();
+    cy.contains('Total spent').parent().contains(/¥1,998/).should('be.visible');
+    cy.contains('Average purchase').parent().contains(/¥999/).should('be.visible');
+    cy.contains('Daily rewards pass').parent().contains(/¥998/).should('be.visible');
+    cy.contains('Virtual currency').parent().contains(/¥1,000/).should('be.visible');
+    cy.contains('Spending by game').parent().contains('Genshin Impact').should('exist');
+    cy.get('[role="tab"][aria-label="Overview"]:visible').click();
+    cy.location('pathname').should('eq', '/overview');
     cy.get('[aria-label="Remove Blessing of the Welkin Moon"]:visible').click();
     cy.get('[aria-label="Confirm removal of Blessing of the Welkin Moon"]:visible')
       .should('have.css', 'background-color', 'rgb(220, 38, 38)');
@@ -254,6 +268,8 @@ describe('Game details', () => {
     cy.contains('Older purchase 1').should('not.exist');
     cy.get('[aria-label^="Remove Older purchase"]').should('have.length', 5);
     cy.contains('Older purchase 6').should('exist');
+    cy.get('[role="tab"][aria-label="Statistics"]:visible').click();
+    cy.contains('Total spent').parent().contains(/¥2,500/).should('be.visible');
   });
 
   it('lets guests browse all nine cards on mobile and prompts them to log in to track one', () => {
