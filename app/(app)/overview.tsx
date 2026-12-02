@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Screen } from "../../src/components/primitives/Screen";
 import { Text } from "../../src/components/primitives/Text";
 import { AppHeader } from "../../src/components/AppHeader";
-import { RemovePurchaseButton } from "../../src/components/RemovePurchaseButton";
+import { PurchaseRow } from "../../src/components/PurchaseRow";
 import { SpendingTabBar } from "../../src/components/SpendingTabBar";
 import { StyledButton } from "../../src/components/StyledButton";
 import { Spinner } from "../../src/components/primitives/Spinner";
@@ -123,58 +123,18 @@ function OverviewContent({ userId }: { userId?: string }) {
 
 					<View style={styles.purchaseList}>
 						{recentPurchases.map((purchase) => {
-							const { gameName } = purchase;
 							const converted = preferred ? convertPurchase(purchase, preferred, rates) : null;
 							return (
-							<View key={purchase.id} style={[styles.purchaseCard, {
-								backgroundColor: colors.surface, borderColor: colors.border,
-							}]}>
-							<Pressable
-								accessibilityRole={gameName ? "button" : undefined}
-								accessibilityHint={gameName ? t("gameDetails.open", { name: gameName }) : undefined}
-								onPress={gameName ? () => openGame(gameName) : undefined}
-								style={({ pressed }) => [
-									styles.purchaseContent,
-									pressed && styles.pressed,
-								]}
-							>
-								<View style={[styles.gameInitial, { backgroundColor: colors.accentSoft }]}>
-									<Text color={colors.accentText} weight="bold">
-										{gameName?.charAt(0) ?? "—"}
-									</Text>
-								</View>
-
-								<View style={styles.purchaseInfo}>
-									<Text weight="bold">
-										{purchase.quantity > 1
-											? t("purchase.withQuantity", { quantity: purchase.quantity, item: purchase.productName })
-											: purchase.productName}
-									</Text>
-									<Text color={colors.mutedText} size="sm">
-										{[gameName, t(`categories.${purchase.category}`, { defaultValue: purchase.category })].filter(Boolean).join(" · ")}
-									</Text>
-									<Text color={colors.mutedText} size="sm">
-										{new Date(purchase.purchasedAt).toLocaleDateString(language)}
-									</Text>
-								</View>
-
-								<View style={styles.purchasePrice}>
-									<Text weight="bold" align="right">
-										{formatCurrency(purchase.amountMinor, purchase.currency, language, purchase.minorUnit)}
-										{preferred && purchase.currency !== preferred.code && converted !== null
-											? ` (${formatCurrency(converted, preferred.code, language, preferred.minorUnit)})`
-											: null}
-									</Text>
-								</View>
-							</Pressable>
-							<RemovePurchaseButton
-								item={purchase.productName}
-								armed={removal.status === "armed" && removal.id === purchase.id}
-								removing={removal.status === "removing" && removal.id === purchase.id}
-								disabled={removal.status === "removing"}
-								onPress={() => void remove(purchase.id)}
-							/>
-							</View>
+								<PurchaseRow
+									key={purchase.id}
+									purchase={purchase}
+									convertedPrice={preferred && purchase.currency !== preferred.code && converted !== null
+										? formatCurrency(converted, preferred.code, language, preferred.minorUnit)
+										: undefined}
+									removal={removal}
+									onRemove={(id) => void remove(id)}
+									onOpenGame={openGame}
+								/>
 							);
 						})}
 
@@ -271,39 +231,6 @@ const styles = StyleSheet.create({
 	},
 	purchaseList: {
 		gap: 10,
-	},
-	purchaseCard: {
-		minHeight: 78,
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 4,
-		paddingRight: 6,
-		borderWidth: 1,
-		borderRadius: 16,
-	},
-	purchaseContent: {
-		flex: 1,
-		minWidth: 0,
-		alignSelf: "stretch",
-		paddingVertical: 14,
-		paddingLeft: 14,
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 10,
-	},
-	gameInitial: {
-		width: 44,
-		height: 44,
-		alignItems: "center",
-		justifyContent: "center",
-		borderRadius: 14,
-	},
-	purchaseInfo: {
-		flex: 1,
-		gap: 2,
-	},
-	purchasePrice: {
-		maxWidth: "45%",
 	},
 	pressed: {
 		opacity: 0.72,

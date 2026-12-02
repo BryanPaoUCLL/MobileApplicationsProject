@@ -22,7 +22,7 @@ export function GameMicrotransactions({ userId, gameId, gameName }: {
   const { width } = useWindowDimensions();
   const colors = useThemeColors();
   const language = i18n.resolvedLanguage ?? 'en';
-  const { state, refresh, removal, remove } = usePurchases(userId, gameId);
+  const { state, refresh, removal, remove } = usePurchases(userId, { gameId });
   const [selectedOffer, setSelectedOffer] = useState<MicrotransactionOffer>();
   const [lastSavedOfferId, setLastSavedOfferId] = useState<string>();
   const offers = getMicrotransactionOffers(gameName);

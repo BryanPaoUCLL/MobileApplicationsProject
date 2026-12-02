@@ -8,6 +8,7 @@
     "dashboard": "Dashboard",
     "overview": "Overview",
     "statistics": "Statistics",
+    "history": "History",
     "games": "Games",
     "details": "Purchase details",
     "home": "Home",
@@ -88,6 +89,10 @@
     "loginPromptDescription": "Your purchases and spending insights will appear here.",
     "loginPromptAction": "Log in"
   },
+  "history": {
+    "title": "Purchase history",
+    "loginPrompt": "Log in to see your full purchase history."
+  },
   "statistics": {
     "title": "Spending statistics",
     "subtitle": "See how your gaming spending is distributed.",
@@ -151,6 +156,7 @@
   "gameDetails": {
     "back": "Back to Overview",
     "backToGames": "Back to Games",
+    "backToHistory": "Back to History",
     "open": "Open game details for {{name}}",
     "notFound": "Game not found",
     "publisher": "Publisher: {{name}}",

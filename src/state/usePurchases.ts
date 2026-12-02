@@ -6,11 +6,13 @@ type PurchaseState =
   | { status: 'loading' | 'error' }
   | { status: 'ready'; purchases: Purchase[]; recentPurchases: Purchase[] };
 
-type PurchaseRemoval =
+export type PurchaseRemoval =
   | { status: 'idle' | 'error' }
   | { status: 'armed' | 'removing'; id: string };
 
-export function usePurchases(userId?: string, gameId?: string) {
+export function usePurchases(userId?: string, scope: 'overview' | 'history' | { gameId: string } = 'overview') {
+  const gameId = typeof scope === 'object' ? scope.gameId : undefined;
+  const isOverview = scope === 'overview';
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<PurchaseState>({ status: 'loading' });
   const [removal, setRemoval] = useState<PurchaseRemoval>({ status: 'idle' });
@@ -25,8 +27,8 @@ export function usePurchases(userId?: string, gameId?: string) {
     if (!userId) return;
     let active = true;
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-    const purchasesRequest = listPurchases(userId, gameId ? { gameId } : { since });
-    const recentRequest = gameId ? Promise.resolve([]) : listPurchases(userId, { limit: 5 });
+    const purchasesRequest = listPurchases(userId, gameId ? { gameId } : isOverview ? { since } : { all: true });
+    const recentRequest = isOverview ? listPurchases(userId, { limit: 5 }) : Promise.resolve([]);
     void Promise.all([purchasesRequest, recentRequest]).then(
       ([purchases, recentPurchases]) => {
         const isCurrent = ({ id }: Purchase) => !deletedIds.current.has(id);
@@ -39,7 +41,7 @@ export function usePurchases(userId?: string, gameId?: string) {
       () => { if (active) setState({ status: 'error' }); },
     );
     return () => { active = false; };
-  }, [userId, gameId, revision]));
+  }, [userId, gameId, isOverview, revision]));
 
   useFocusEffect(useCallback(() => () => {
     setRemoval((previous) => previous.status === 'armed' ? { status: 'idle' } : previous);
@@ -72,7 +74,7 @@ export function usePurchases(userId?: string, gameId?: string) {
           recentPurchases: previous.recentPurchases.filter(({ id }) => id !== purchaseId),
         }
         : previous);
-      if (!gameId) setRevision((value) => value + 1);
+      if (isOverview) setRevision((value) => value + 1);
       setRemoval({ status: 'idle' });
     } catch {
       setRemoval({ status: 'error' });

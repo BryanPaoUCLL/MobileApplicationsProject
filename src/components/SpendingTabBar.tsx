@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useThemeColors } from '../theme/theme';
 import { Text } from './primitives/Text';
 
-type SpendingTab = 'overview' | 'statistics';
+type SpendingTab = 'overview' | 'statistics' | 'history';
 
 interface SpendingTabBarProps {
   activeTab: SpendingTab;
@@ -14,14 +14,16 @@ interface SpendingTabBarProps {
 export function SpendingTabBar({ activeTab }: SpendingTabBarProps) {
   const colors = useThemeColors();
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
 
   const tabs: Array<{
     key: SpendingTab;
-    icon: 'wallet-outline' | 'bar-chart-outline';
-    path: '/overview' | '/statistics';
+    icon: 'wallet-outline' | 'bar-chart-outline' | 'time-outline';
+    path: '/overview' | '/statistics' | '/history';
   }> = [
     { key: 'overview', icon: 'wallet-outline', path: '/overview' },
     { key: 'statistics', icon: 'bar-chart-outline', path: '/statistics' },
+    { key: 'history', icon: 'time-outline', path: '/history' },
   ];
 
   return (
@@ -32,11 +34,13 @@ export function SpendingTabBar({ activeTab }: SpendingTabBarProps) {
       <View style={styles.content}>
         {tabs.map((tab) => {
           const isActive = activeTab === tab.key;
+          const label = t(`navigation.${tab.key}`);
 
           return (
             <Pressable
               accessibilityRole="tab"
-              accessibilityState={{ selected: isActive }}
+              accessibilityLabel={label}
+              aria-selected={isActive}
               key={tab.key}
               onPress={() => {
                 if (!isActive) {
@@ -45,6 +49,7 @@ export function SpendingTabBar({ activeTab }: SpendingTabBarProps) {
               }}
               style={({ pressed }) => [
                 styles.tab,
+                width < 400 && styles.compactTab,
                 isActive && { backgroundColor: colors.accentSoft },
                 pressed && styles.pressed,
               ]}
@@ -55,7 +60,7 @@ export function SpendingTabBar({ activeTab }: SpendingTabBarProps) {
                 size={22}
               />
               <Text color={isActive ? colors.accentText : colors.mutedText} size="sm" weight="bold">
-                {t(`navigation.${tab.key}`)}
+                {label}
               </Text>
             </Pressable>
           );
@@ -91,5 +96,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.72,
+  },
+  compactTab: {
+    flexDirection: 'column',
+    gap: 2,
   },
 });

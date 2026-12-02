@@ -20,7 +20,7 @@ export async function listPurchaseCurrencies() {
   return data;
 }
 
-type PurchaseScope = { gameId: string } | { since: string } | { limit: number };
+type PurchaseScope = { gameId: string } | { since: string } | { limit: number } | { all: true };
 
 export async function listPurchases(userId: string, scope: PurchaseScope): Promise<Purchase[]> {
   const pageSize = 'limit' in scope ? scope.limit : 100;

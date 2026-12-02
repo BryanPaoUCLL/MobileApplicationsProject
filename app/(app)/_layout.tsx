@@ -27,6 +27,7 @@ export default function AppLayout() {
     >
       <Stack.Screen name="overview" options={{ animation: 'none' }} />
       <Stack.Screen name="statistics" options={{ animation: 'none' }} />
+      <Stack.Screen name="history" options={{ animation: 'none' }} />
       <Stack.Screen name="games" />
       <Stack.Screen name="game" />
       <Stack.Screen name="settings" />

@@ -20,6 +20,7 @@ export default function GameDetailsScreen() {
   const { name, from } = useLocalSearchParams<{ name?: string; from?: string }>();
   const gameName = typeof name === 'string' ? name.trim() : '';
   const fromGames = from === 'games';
+  const fromHistory = from === 'history';
   const userId = useAuthStore((state) => state.user?.id);
   const colors = useThemeColors();
   const { t } = useTranslation();
@@ -32,13 +33,13 @@ export default function GameDetailsScreen() {
           accessibilityRole="button"
           onPress={() => {
             if (router.canGoBack()) router.back();
-            else router.replace(fromGames ? '/games' : '/overview');
+            else router.replace(fromGames ? '/games' : fromHistory ? '/history' : '/overview');
           }}
           style={({ pressed }) => [styles.back, pressed && styles.pressed]}
         >
           <Ionicons name="arrow-back" size={18} color={colors.accentText} />
           <Text weight="bold" color={colors.accentText}>
-            {t(fromGames ? 'gameDetails.backToGames' : 'gameDetails.back')}
+            {t(fromGames ? 'gameDetails.backToGames' : fromHistory ? 'gameDetails.backToHistory' : 'gameDetails.back')}
           </Text>
         </Pressable>
         {gameName && gameName.length <= 160 ? (

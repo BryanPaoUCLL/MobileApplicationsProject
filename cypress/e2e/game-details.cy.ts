@@ -80,7 +80,7 @@ describe('Game details', () => {
         expect(since).to.match(/^gte\./);
         purchases = purchases.filter(({ purchased_at }) => purchased_at >= since.slice(4));
       } else {
-        expect(request.query.limit).to.equal('5');
+        expect(request.query.limit).to.be.oneOf(['5', '100']);
       }
       const offset = Number(request.query.offset ?? 0);
       request.reply(purchases.slice(offset, offset + Number(request.query.limit)));
@@ -234,6 +234,20 @@ describe('Game details', () => {
     cy.contains('Older purchase 1').should('be.visible');
     cy.contains('Older purchase 6').should('not.exist');
     cy.contains('Last 30 days').parent().contains(/^0$/).should('be.visible');
+    cy.get('[role="tab"][aria-label="History"]:visible').click();
+    cy.location('pathname').should('eq', '/history');
+    cy.get('[role="tab"][aria-label="History"]:visible').should('have.attr', 'aria-selected', 'true');
+    cy.get('[data-testid="history-purchases"]').within(() => {
+      cy.contains('Purchase history').should('be.visible');
+      cy.get('[aria-label^="Remove Older purchase"]').should('have.length', 6);
+      cy.contains('button', 'Older purchase 6').scrollIntoView().click();
+    });
+    cy.location('pathname').should('eq', '/game');
+    cy.contains('Back to History').click();
+    cy.location('pathname').should('eq', '/history');
+    cy.get('[role="tab"][aria-label="Overview"]:visible').click();
+    cy.location('pathname').should('eq', '/overview');
+    cy.contains('Older purchase 6').should('not.exist');
     cy.get('[aria-label="Remove Older purchase 1"]').click();
     cy.get('[aria-label="Confirm removal of Older purchase 1"]').click();
     cy.wait('@deletePurchase');

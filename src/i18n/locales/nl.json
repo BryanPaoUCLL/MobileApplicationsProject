@@ -8,6 +8,7 @@
     "dashboard": "Overzicht",
     "overview": "Overzicht",
     "statistics": "Statistieken",
+    "history": "Geschiedenis",
     "games": "Games",
     "details": "Aankoopdetails",
     "home": "Home",
@@ -88,6 +89,10 @@
     "loginPromptDescription": "Je aankopen en uitgaveninzichten verschijnen hier.",
     "loginPromptAction": "Aanmelden"
   },
+  "history": {
+    "title": "Aankoopgeschiedenis",
+    "loginPrompt": "Meld je aan om je volledige aankoopgeschiedenis te bekijken."
+  },
   "statistics": {
     "title": "Uitgavenstatistieken",
     "subtitle": "Bekijk hoe je game-uitgaven verdeeld zijn.",
@@ -151,6 +156,7 @@
   "gameDetails": {
     "back": "Terug naar overzicht",
     "backToGames": "Terug naar games",
+    "backToHistory": "Terug naar geschiedenis",
     "open": "Open gamedetails voor {{name}}",
     "notFound": "Game niet gevonden",
     "publisher": "Uitgever: {{name}}",

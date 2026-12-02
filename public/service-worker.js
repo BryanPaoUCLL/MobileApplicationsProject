@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lavish-gamers-v5';
+const CACHE_NAME = 'lavish-gamers-v6';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -6,6 +6,7 @@ const APP_SHELL = [
   '/register.html',
   '/overview.html',
   '/statistics.html',
+  '/history.html',
   '/games.html',
   '/game.html',
   '/settings.html',
@@ -86,6 +87,7 @@ async function handleNavigationRequest(request, pathname) {
       '/register': '/register.html',
       '/overview': '/overview.html',
       '/statistics': '/statistics.html',
+      '/history': '/history.html',
       '/games': '/games.html',
       '/game': '/game.html',
       '/settings': '/settings.html',
