@@ -120,6 +120,14 @@ const offersByGame = new Map<string, readonly MicrotransactionOffer[]>([
       { quantity: 2000, amountMinor: 1999 },
     ]),
   ]],
+  ['Roblox', currencyOffers('robux', 'Robux', [
+    { quantity: 400, amountMinor: 599 },
+    { quantity: 800, amountMinor: 1199 },
+    { quantity: 1700, amountMinor: 2399 },
+    { quantity: 4500, amountMinor: 5999 },
+    { quantity: 10000, amountMinor: 11999 },
+    { quantity: 22500, amountMinor: 23999 },
+  ])],
   ['Valorant', currencyOffers('valorant-points', 'VALORANT Points', [
     { quantity: 475, amountMinor: 499 },
     { quantity: 1000, amountMinor: 999 },
