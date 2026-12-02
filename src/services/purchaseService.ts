@@ -65,3 +65,12 @@ export async function recordMicrotransaction(
   if (error) throw error;
 }
 
+export async function deletePurchase(userId: string, purchaseId: string) {
+  const { error } = await getSupabaseClient()
+    .from('purchases')
+    .delete()
+    .eq('user_id', userId)
+    .eq('id', purchaseId);
+  if (error) throw error;
+}
+

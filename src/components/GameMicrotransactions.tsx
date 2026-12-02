@@ -8,6 +8,7 @@ import { usePurchases } from '../state/usePurchases';
 import { useThemeColors } from '../theme/theme';
 import { formatCurrency } from '../utils/formatCurrency';
 import { PurchaseDetailsModal } from './PurchaseDetailsModal';
+import { RemovePurchaseButton } from './RemovePurchaseButton';
 import { Spinner } from './primitives/Spinner';
 import { Text } from './primitives/Text';
 import { StyledButton } from './StyledButton';
@@ -21,7 +22,7 @@ export function GameMicrotransactions({ userId, gameId, gameName }: {
   const { width } = useWindowDimensions();
   const colors = useThemeColors();
   const language = i18n.resolvedLanguage ?? 'en';
-  const { state, refresh } = usePurchases(userId, gameId);
+  const { state, refresh, removal, remove } = usePurchases(userId, gameId);
   const [selectedOffer, setSelectedOffer] = useState<MicrotransactionOffer>();
   const [lastSavedOfferId, setLastSavedOfferId] = useState<string>();
   const offers = getMicrotransactionOffers(gameName);
@@ -81,6 +82,9 @@ export function GameMicrotransactions({ userId, gameId, gameName }: {
       {userId && (
         <View style={styles.history}>
           <Text size="lg" weight="bold">{t('gameDetails.purchaseHistory')}</Text>
+          {removal.status === 'error' && (
+            <View accessibilityRole="alert"><Text color={colors.danger}>{t('purchase.removeError')}</Text></View>
+          )}
           {state.status === 'loading' && <Spinner color={colors.accentText} />}
           {state.status === 'error' && (
             <>
@@ -107,6 +111,13 @@ export function GameMicrotransactions({ userId, gameId, gameName }: {
                 <Text weight="bold">
                   {formatCurrency(purchase.amountMinor, purchase.currency, language, purchase.minorUnit)}
                 </Text>
+                <RemovePurchaseButton
+                  item={purchase.productName}
+                  armed={removal.status === 'armed' && removal.id === purchase.id}
+                  removing={removal.status === 'removing' && removal.id === purchase.id}
+                  disabled={removal.status === 'removing'}
+                  onPress={() => void remove(purchase.id)}
+                />
               </View>
             ))
           )}

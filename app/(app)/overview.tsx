@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Screen } from "../../src/components/primitives/Screen";
 import { Text } from "../../src/components/primitives/Text";
 import { AppHeader } from "../../src/components/AppHeader";
+import { RemovePurchaseButton } from "../../src/components/RemovePurchaseButton";
 import { SpendingTabBar } from "../../src/components/SpendingTabBar";
 import { StyledButton } from "../../src/components/StyledButton";
 import { Spinner } from "../../src/components/primitives/Spinner";
@@ -25,7 +26,7 @@ function OverviewContent({ userId }: { userId?: string }) {
 	const { t, i18n } = useTranslation();
 	const language = i18n.resolvedLanguage ?? "en";
 	const isAuthenticated = Boolean(userId);
-	const { state, refresh } = usePurchases(userId);
+	const { state, refresh, removal, remove } = usePurchases(userId);
 	const visiblePurchases = state.status === "ready" ? state.purchases : [];
 	const preference = usePreferredCurrency(userId);
 	const preferred = preference.state.status === "ready" ? preference.state.currency : undefined;
@@ -117,19 +118,23 @@ function OverviewContent({ userId }: { userId?: string }) {
 					<Text size="lg" weight="bold">
 						{t("overview.recentPurchases")}
 					</Text>
+					{removal.status === "error" && (
+						<View accessibilityRole="alert"><Text color={colors.danger}>{t("purchase.removeError")}</Text></View>
+					)}
 
 					<View style={styles.purchaseList}>
 						{convertedPurchases.map(({ purchase, converted }) => {
 							const { gameName } = purchase;
 							return (
+							<View key={purchase.id} style={[styles.purchaseCard, {
+								backgroundColor: colors.surface, borderColor: colors.border,
+							}]}>
 							<Pressable
 								accessibilityRole={gameName ? "button" : undefined}
-								key={purchase.id}
 								accessibilityHint={gameName ? t("gameDetails.open", { name: gameName }) : undefined}
 								onPress={gameName ? () => openGame(gameName) : undefined}
 								style={({ pressed }) => [
-									styles.purchaseCard,
-									{ backgroundColor: colors.surface, borderColor: colors.border },
+									styles.purchaseContent,
 									pressed && styles.pressed,
 								]}
 							>
@@ -162,6 +167,14 @@ function OverviewContent({ userId }: { userId?: string }) {
 									</Text>
 								</View>
 							</Pressable>
+							<RemovePurchaseButton
+								item={purchase.productName}
+								armed={removal.status === "armed" && removal.id === purchase.id}
+								removing={removal.status === "removing" && removal.id === purchase.id}
+								disabled={removal.status === "removing"}
+								onPress={() => void remove(purchase.id)}
+							/>
+							</View>
 							);
 						})}
 
@@ -261,12 +274,22 @@ const styles = StyleSheet.create({
 	},
 	purchaseCard: {
 		minHeight: 78,
-		padding: 14,
 		flexDirection: "row",
 		alignItems: "center",
-		gap: 12,
+		gap: 4,
+		paddingRight: 6,
 		borderWidth: 1,
 		borderRadius: 16,
+	},
+	purchaseContent: {
+		flex: 1,
+		minWidth: 0,
+		alignSelf: "stretch",
+		paddingVertical: 14,
+		paddingLeft: 14,
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 10,
 	},
 	gameInitial: {
 		width: 44,

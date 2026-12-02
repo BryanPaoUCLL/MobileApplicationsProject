@@ -77,6 +77,19 @@ describe('Game details', () => {
       }
       request.reply([...recorded.values()]);
     }).as('readPurchases');
+    let rejectRemoval = true;
+    cy.intercept('DELETE', '**/rest/v1/purchases?*', (request) => {
+      expect(request.query.user_id).to.equal(`eq.${user.id}`);
+      const id = String(request.query.id).replace(/^eq\./, '');
+      expect(recorded.has(id)).to.equal(true);
+      if (rejectRemoval) {
+        rejectRemoval = false;
+        request.reply({ statusCode: 403, body: { message: 'Removal unavailable' } });
+        return;
+      }
+      recorded.delete(id);
+      request.reply({ statusCode: 204 });
+    }).as('deletePurchase');
     cy.intercept('POST', '**/rest/v1/rpc/record_microtransaction', (request) => {
       const { purchase_id, game_id, item_name, amount_minor, currency_code, purchased_on, purchase_quantity, purchase_category } = request.body;
       expect(game_id).to.equal('catalogue-game');
@@ -168,12 +181,32 @@ describe('Game details', () => {
     cy.contains('Last 30 days').parent().contains(/¥1,998/).should('be.visible');
     cy.contains('button:visible', 'Blessing of the Welkin Moon').should('contain.text', '€4.99 (JP¥998)');
     cy.contains('button:visible', '2 × 60 Genesis Crystals').should('not.contain.text', '(');
+    cy.get('[aria-label="Remove Blessing of the Welkin Moon"]:visible').click();
+    cy.get('[aria-label="Confirm removal of Blessing of the Welkin Moon"]:visible')
+      .should('have.css', 'background-color', 'rgb(220, 38, 38)');
+    cy.get('@deletePurchase.all').should('have.length', 0);
+    cy.get('[aria-label="Confirm removal of Blessing of the Welkin Moon"]:visible').click();
+    cy.wait('@deletePurchase');
+    cy.contains('Could not remove the purchase.').should('be.visible');
+    cy.contains('button:visible', 'Blessing of the Welkin Moon').should('be.visible');
+    cy.get('[aria-label="Remove Blessing of the Welkin Moon"]:visible').click();
+    cy.get('[aria-label="Confirm removal of Blessing of the Welkin Moon"]:visible').click();
+    cy.wait('@deletePurchase');
+    cy.contains('button:visible', 'Blessing of the Welkin Moon').should('not.exist');
+    cy.contains('Last 30 days').parent().contains(/¥1,000/).should('be.visible');
+
     cy.contains('button:visible', '60 Genesis Crystals').click();
     cy.location('pathname').should('eq', '/game');
     cy.get('[data-testid="game-details"]:visible').within(() => {
       cy.contains('Publisher: Example publisher').should('be.visible');
       cy.contains('Your purchase history').parent().contains('60 Genesis Crystals').scrollIntoView().should('be.visible');
+      cy.get('[aria-label="Remove 60 Genesis Crystals"]').click();
+      cy.get('[aria-label="Confirm removal of 60 Genesis Crystals"]').click();
+      cy.wait('@deletePurchase');
+      cy.contains('You haven’t recorded any microtransactions for this game.').should('be.visible');
     });
+    cy.get('[data-testid="game-details"]:visible').parent().contains(/^Overview$/).click();
+    cy.contains('No purchases in the last 30 days').should('be.visible');
   });
 
   it('lets guests browse all nine cards on mobile and prompts them to log in to track one', () => {
