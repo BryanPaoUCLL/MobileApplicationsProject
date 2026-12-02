@@ -1,5 +1,31 @@
 import { getSupabaseClient } from '../lib/supabase';
 
+export type PreferredCurrency = { code: string; minorUnit: number };
+
+export async function getPreferredCurrency(userId: string): Promise<PreferredCurrency> {
+  const { data, error } = await getSupabaseClient()
+    .from('profiles')
+    .select('default_currency, currencies(minor_unit)')
+    .eq('id', userId)
+    .single();
+
+  if (error) throw error;
+  if (!data.currencies) throw new Error('Preferred currency is missing');
+  return { code: data.default_currency, minorUnit: data.currencies.minor_unit };
+}
+
+export async function updatePreferredCurrency(userId: string, code: string) {
+  const { data, error } = await getSupabaseClient()
+    .from('profiles')
+    .update({ default_currency: code })
+    .eq('id', userId)
+    .select('default_currency')
+    .single();
+
+  if (error) throw error;
+  if (data.default_currency !== code) throw new Error('Preferred currency was not saved');
+}
+
 /** Story_002: Match the database's 1–80 character rule for a trimmed display name. */
 export function isValidDisplayName(displayName: string) {
   const length = Array.from(displayName.trim()).length;

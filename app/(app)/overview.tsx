@@ -5,23 +5,50 @@ import { Screen } from "../../src/components/primitives/Screen";
 import { Text } from "../../src/components/primitives/Text";
 import { AppHeader } from "../../src/components/AppHeader";
 import { SpendingTabBar } from "../../src/components/SpendingTabBar";
+import { StyledButton } from "../../src/components/StyledButton";
+import { Spinner } from "../../src/components/primitives/Spinner";
+import { convertPurchase } from "../../src/services/exchangeRateService";
 import { useAuthStore } from "../../src/state/useAuthStore";
-import { mockPurchases } from "../../src/data/mockSpending";
+import { useExchangeRates } from "../../src/state/useExchangeRates";
+import { usePreferredCurrency } from "../../src/state/usePreferredCurrency";
+import { usePurchases } from "../../src/state/usePurchases";
 import { useThemeColors } from "../../src/theme/theme";
 import { formatCurrency } from "../../src/utils/formatCurrency";
 
 export default function OverviewScreen() {
+	const userId = useAuthStore((state) => state.user?.id);
+	return <OverviewContent key={userId ?? "guest"} userId={userId} />;
+}
+
+function OverviewContent({ userId }: { userId?: string }) {
 	const colors = useThemeColors();
 	const { t, i18n } = useTranslation();
 	const language = i18n.resolvedLanguage ?? "en";
-	const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-	const visiblePurchases = isAuthenticated ? mockPurchases : [];
-	const totalSpentMinor = visiblePurchases.reduce((total, purchase) => total + purchase.amountMinor, 0);
-	const spendingByGame = new Map<string, number>();
-	for (const { gameName, amountMinor } of visiblePurchases) {
-		spendingByGame.set(gameName, (spendingByGame.get(gameName) ?? 0) + amountMinor);
+	const isAuthenticated = Boolean(userId);
+	const { state, refresh } = usePurchases(userId);
+	const visiblePurchases = state.status === "ready" ? state.purchases : [];
+	const preference = usePreferredCurrency(userId);
+	const preferred = preference.state.status === "ready" ? preference.state.currency : undefined;
+	const needsRates = Boolean(preferred && visiblePurchases.some(({ currency }) => currency !== preferred.code));
+	const exchange = useExchangeRates(needsRates);
+	const rates = exchange.state.status === "ready" ? exchange.state.rates : undefined;
+	const convertedPurchases = visiblePurchases.map((purchase) => ({
+		purchase,
+		converted: preferred ? convertPurchase(purchase, preferred, rates) : null,
+	}));
+	const convertedTotal = convertedPurchases.reduce((sum, { converted }) => sum + (converted ?? 0), 0);
+	const hasTotal = Boolean(preferred && visiblePurchases.length > 0 && Number.isSafeInteger(convertedTotal) &&
+		convertedPurchases.every(({ converted }) => converted !== null));
+	const converting = visiblePurchases.length > 0 &&
+		(preference.state.status === "loading" || (needsRates && exchange.state.status === "loading"));
+	const conversionUnavailable = visiblePurchases.length > 0 && !hasTotal && !converting;
+	const totals = new Map<string, { amountMinor: number; minorUnit: number }>();
+	const purchasesByGame = new Map<string, number>();
+	for (const { gameName, amountMinor, currency, minorUnit } of visiblePurchases) {
+		totals.set(currency, { amountMinor: (totals.get(currency)?.amountMinor ?? 0) + amountMinor, minorUnit });
+		if (gameName) purchasesByGame.set(gameName, (purchasesByGame.get(gameName) ?? 0) + 1);
 	}
-	const topGame = [...spendingByGame.entries()].sort((first, second) => second[1] - first[1])[0]?.[0];
+	const topGame = [...purchasesByGame].sort((first, second) => second[1] - first[1])[0]?.[0];
 	const openGame = (name: string) => router.push({ pathname: "/game", params: { name } });
 
 	return (
@@ -40,16 +67,37 @@ export default function OverviewScreen() {
 					<Text color={colors.accentText} weight="bold">
 						{t("overview.lastThirtyDays")}
 					</Text>
-					<Text size="xl" weight="bold">
-						{formatCurrency(totalSpentMinor, "EUR", language)}
-					</Text>
+					{!visiblePurchases.length && <Text size="xl" weight="bold">—</Text>}
+					{converting && <Spinner color={colors.accentText} />}
+					{hasTotal && preferred && (
+						<>
+							<Text size="xl" weight="bold">
+								{formatCurrency(convertedTotal, preferred.code, language, preferred.minorUnit)}
+							</Text>
+							{needsRates && <Text size="sm" color={colors.mutedText}>{t("overview.estimatedTotal")}</Text>}
+						</>
+					)}
+					{conversionUnavailable && [...totals].map(([currency, { amountMinor, minorUnit }]) => (
+						<Text key={currency} size="xl" weight="bold">
+							{formatCurrency(amountMinor, currency, language, minorUnit)}
+						</Text>
+					))}
+					{conversionUnavailable && (
+						<>
+							<Text size="sm" color={colors.mutedText}>{t("overview.conversionUnavailable")}</Text>
+							<StyledButton variant="secondary" label={t("games.retry")} onPress={() => {
+								if (preference.state.status === "error") preference.retry();
+								else exchange.retry();
+							}} />
+						</>
+					)}
 					<View style={styles.summaryStats}>
 						<View style={styles.stat}>
 							<Text color={colors.mutedText} size="sm">
 								{t("overview.purchases")}
 							</Text>
 							<Text size="lg" weight="bold">
-								{visiblePurchases.length}
+								{state.status === "ready" ? visiblePurchases.length : "—"}
 							</Text>
 						</View>
 						<View style={styles.stat}>
@@ -71,12 +119,14 @@ export default function OverviewScreen() {
 					</Text>
 
 					<View style={styles.purchaseList}>
-						{visiblePurchases.map((purchase) => (
+						{convertedPurchases.map(({ purchase, converted }) => {
+							const { gameName } = purchase;
+							return (
 							<Pressable
-								accessibilityRole="button"
+								accessibilityRole={gameName ? "button" : undefined}
 								key={purchase.id}
-								accessibilityHint={t("gameDetails.open", { name: purchase.gameName })}
-								onPress={() => openGame(purchase.gameName)}
+								accessibilityHint={gameName ? t("gameDetails.open", { name: gameName }) : undefined}
+								onPress={gameName ? () => openGame(gameName) : undefined}
 								style={({ pressed }) => [
 									styles.purchaseCard,
 									{ backgroundColor: colors.surface, borderColor: colors.border },
@@ -85,25 +135,49 @@ export default function OverviewScreen() {
 							>
 								<View style={[styles.gameInitial, { backgroundColor: colors.accentSoft }]}>
 									<Text color={colors.accentText} weight="bold">
-										{purchase.gameName.charAt(0)}
+										{gameName?.charAt(0) ?? "—"}
 									</Text>
 								</View>
 
 								<View style={styles.purchaseInfo}>
-									<Text weight="bold">{purchase.productName}</Text>
-									<Text color={colors.mutedText} size="sm">
-										{purchase.gameName} · {t(`categories.${purchase.category}`)}
+									<Text weight="bold">
+										{purchase.quantity > 1
+											? t("purchase.withQuantity", { quantity: purchase.quantity, item: purchase.productName })
+											: purchase.productName}
 									</Text>
 									<Text color={colors.mutedText} size="sm">
-										{t("time.daysAgo", { count: purchase.daysAgo })}
+										{[gameName, t(`categories.${purchase.category}`, { defaultValue: purchase.category })].filter(Boolean).join(" · ")}
+									</Text>
+									<Text color={colors.mutedText} size="sm">
+										{new Date(purchase.purchasedAt).toLocaleDateString(language)}
 									</Text>
 								</View>
 
-								<Text weight="bold">
-									{formatCurrency(purchase.amountMinor, purchase.currency, language)}
-								</Text>
+								<View style={styles.purchasePrice}>
+									<Text weight="bold" align="right">
+										{formatCurrency(purchase.amountMinor, purchase.currency, language, purchase.minorUnit)}
+										{preferred && purchase.currency !== preferred.code && converted !== null
+											? ` (${formatCurrency(converted, preferred.code, language, preferred.minorUnit)})`
+											: null}
+									</Text>
+								</View>
 							</Pressable>
-						))}
+							);
+						})}
+
+						{isAuthenticated && state.status === "loading" && <Spinner color={colors.accentText} />}
+						{isAuthenticated && state.status === "error" && (
+							<>
+								<Text color={colors.danger}>{t("purchase.loadError")}</Text>
+								<StyledButton variant="secondary" label={t("games.retry")} onPress={refresh} />
+							</>
+						)}
+						{isAuthenticated && state.status === "ready" && visiblePurchases.length === 0 && (
+							<>
+								<Text color={colors.mutedText}>{t("overview.noPurchases")}</Text>
+								<StyledButton variant="secondary" label={t("navigation.games")} onPress={() => router.push("/games")} />
+							</>
+						)}
 
 						{!isAuthenticated && (
 							<View
@@ -204,6 +278,9 @@ const styles = StyleSheet.create({
 	purchaseInfo: {
 		flex: 1,
 		gap: 2,
+	},
+	purchasePrice: {
+		maxWidth: "45%",
 	},
 	pressed: {
 		opacity: 0.72,

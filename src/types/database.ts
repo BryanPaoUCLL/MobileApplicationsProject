@@ -360,6 +360,7 @@ export type Database = {
           notes: string | null
           product_id: string
           purchased_at: string
+          quantity: number
           region_code: string | null
           regional_price_id: string | null
           store_id: string | null
@@ -375,6 +376,7 @@ export type Database = {
           notes?: string | null
           product_id: string
           purchased_at?: string
+          quantity?: number
           region_code?: string | null
           regional_price_id?: string | null
           store_id?: string | null
@@ -390,6 +392,7 @@ export type Database = {
           notes?: string | null
           product_id?: string
           purchased_at?: string
+          quantity?: number
           region_code?: string | null
           regional_price_id?: string | null
           store_id?: string | null
@@ -621,7 +624,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      record_microtransaction: {
+        Args: {
+          purchase_id: string
+          game_id: string
+          item_name: string
+          amount_minor: number
+          currency_code: string
+        } & ({ purchased_on: string; purchase_quantity: number } | { purchased_on?: never; purchase_quantity?: never })
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

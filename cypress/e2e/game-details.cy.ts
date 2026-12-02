@@ -12,7 +12,7 @@ describe('Game details', () => {
     }).as('readGame');
   });
 
-  it('shows only the selected game’s sample purchases from both Overview entry points', () => {
+  it('opens a prefilled purchase popup, saves edits, and updates Overview', () => {
     const user = {
       id: '32a8eebc-5f44-42ab-adb2-f52b3a68c29a',
       email: 'game-details@example.com',
@@ -26,54 +26,190 @@ describe('Game details', () => {
       expires_in: 3600,
       token_type: 'bearer',
     });
+    const recorded = new Map<string, {
+      id: string;
+      amount_minor: number;
+      quantity: number;
+      purchased_at: string;
+      currencies: { code: string; minor_unit: number };
+      products: { name: string; category_slug: string; games: { name: string } };
+    }>();
+    let firstRequestId: string;
+    let preferredCurrency = 'EUR';
+    let ratesUnavailable = true;
+    cy.intercept('GET', '**/rest/v1/profiles?*', (request) => {
+      expect(request.query.id).to.equal(`eq.${user.id}`);
+      request.reply({
+        display_name: 'Test player',
+        default_currency: preferredCurrency,
+        currencies: { minor_unit: preferredCurrency === 'JPY' ? 0 : 2 },
+      });
+    });
+    cy.intercept('PATCH', '**/rest/v1/profiles?*', (request) => {
+      expect(request.query.id).to.equal(`eq.${user.id}`);
+      expect(request.body).to.deep.equal({ default_currency: 'JPY' });
+      preferredCurrency = request.body.default_currency;
+      request.reply({ default_currency: preferredCurrency });
+    }).as('updateCurrency');
+    cy.intercept('GET', 'https://api.frankfurter.dev/v2/providers/ecb/rates?base=EUR', (request) => {
+      if (ratesUnavailable) {
+        ratesUnavailable = false;
+        request.reply({ statusCode: 503, body: [] });
+      } else {
+        request.reply([{ base: 'EUR', quote: 'JPY', rate: 200 }]);
+      }
+    }).as('readRates');
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const dateInput = (date: Date) => [
+      date.getFullYear(), date.getMonth() + 1, date.getDate(),
+    ].map((part) => String(part).padStart(2, '0')).join('-');
+    cy.intercept('GET', '**/rest/v1/currencies?*', [
+      { code: 'EUR', minor_unit: 2 },
+      { code: 'JPY', minor_unit: 0 },
+    ]).as('readCurrencies');
+    cy.intercept('GET', '**/rest/v1/purchases?*', (request) => {
+      expect(request.query.user_id).to.equal(`eq.${user.id}`);
+      if (request.query['products.game_id']) {
+        expect(request.query['products.game_id']).to.equal('eq.catalogue-game');
+        expect(request.query['products.category_slug']).to.equal('eq.microtransaction');
+      } else {
+        expect(request.query.purchased_at).to.match(/^gte\./);
+      }
+      request.reply([...recorded.values()]);
+    }).as('readPurchases');
+    cy.intercept('POST', '**/rest/v1/rpc/record_microtransaction', (request) => {
+      const { purchase_id, game_id, item_name, amount_minor, currency_code, purchased_on, purchase_quantity } = request.body;
+      expect(game_id).to.equal('catalogue-game');
+      recorded.set(purchase_id, {
+        id: purchase_id,
+        amount_minor,
+        quantity: purchase_quantity,
+        purchased_at: purchased_on,
+        currencies: { code: currency_code, minor_unit: currency_code === 'JPY' ? 0 : 2 },
+        products: { name: item_name, category_slug: 'microtransaction', games: { name: 'Genshin Impact' } },
+      });
+      if (!firstRequestId) {
+        firstRequestId = purchase_id;
+        request.reply({ statusCode: 400, body: { message: 'Save response unavailable' } });
+      } else request.reply({ statusCode: 204 });
+    }).as('savePurchase');
 
     cy.visit('/login');
     cy.get('[data-testid="email-input"]').type(user.email);
     cy.get('[data-testid="password-input"]').type('mock-password');
     cy.get('[data-testid="login-button"]').click();
     cy.location('pathname').should('eq', '/overview');
-    cy.contains('Overwatch 2 ›').click();
+    cy.contains('No purchases in the last 30 days').should('be.visible');
+    cy.visit('/game?name=Genshin%20Impact');
     cy.wait('@readGame');
-    cy.get('[data-testid="game-details"]:visible').within(() => {
-      cy.contains('Microtransactions').should('be.visible');
-      cy.contains('Publisher: Example publisher').should('be.visible');
-      cy.contains('Premium Battle Pass').should('be.visible');
-      cy.contains('1,000 V-Bucks').should('not.exist');
+    cy.get('[data-testid="offer-welkin-moon"]').within(() => {
+      cy.contains('€4.99').should('be.visible');
+      cy.contains('Log purchase').click();
     });
+    cy.get('[data-testid="purchase-date"]').should('have.value', dateInput(new Date()));
+    cy.get('[data-testid="purchase-price"]').should('have.value', '4.99');
+    cy.get('[data-testid="purchase-quantity"]').should('have.value', '1');
+    cy.get('@savePurchase.all').should('have.length', 0);
+    cy.get('[data-testid="confirm-purchase"]').click();
+    cy.wait('@savePurchase').its('request.body').should('include', {
+      item_name: 'Blessing of the Welkin Moon', amount_minor: 499, currency_code: 'EUR', purchase_quantity: 1,
+    });
+    cy.contains('Could not save your purchase').should('be.visible');
+    cy.get('[data-testid="confirm-purchase"]').click();
+    cy.wait('@savePurchase').then(({ request }) => {
+      expect(request.body.purchase_id).to.equal(firstRequestId);
+    });
+    cy.get('[data-testid="offer-welkin-moon"]').contains('Purchase logged').should('be.visible');
+    cy.get('[data-testid="offer-genesis-crystals-60"]').within(() => {
+      cy.contains('€0.99').should('be.visible');
+      cy.contains('Log purchase').click();
+    });
+    cy.wait('@readCurrencies');
+    cy.get('[data-testid="purchase-details-modal"]').contains(/^JPY$/).click();
+    cy.get('[data-testid="purchase-price"]').should('have.value', '').type('500');
+    cy.get('[data-testid="purchase-date"]').clear().type(dateInput(yesterday));
+    cy.get('[data-testid="purchase-quantity"]').clear().type('2');
+    cy.get('[data-testid="purchase-details-modal"]').contains(/¥1,000/);
+    cy.get('[data-testid="confirm-purchase"]').click();
+    cy.wait('@savePurchase').its('request.body').should('include', {
+      item_name: '60 Genesis Crystals', amount_minor: 1000, currency_code: 'JPY', purchase_quantity: 2,
+      purchased_on: new Date(`${dateInput(yesterday)}T00:00:00`).toISOString(),
+    });
+    cy.contains('Your purchase history').parent().contains('60 Genesis Crystals').scrollIntoView().should('be.visible');
 
-    cy.contains('Back to Overview').click();
+    cy.get('[data-testid="game-details"]:visible').parent().contains(/^Overview$/).click();
     cy.location('pathname').should('eq', '/overview');
-    cy.contains('button:visible', '1,000 V-Bucks').click();
-    cy.wait('@readGame');
+    cy.contains('Conversion unavailable. Showing original currency totals.').should('be.visible');
+    cy.contains('Last 30 days').parent().contains('€4.99').should('be.visible');
+    cy.contains('Last 30 days').parent().contains(/¥1,000/).should('be.visible');
+    cy.contains('Last 30 days').parent().contains(/^Try again$/).click();
+    cy.contains('Last 30 days').parent().contains('€9.99').should('be.visible');
+    cy.contains('button:visible', 'Blessing of the Welkin Moon').should('be.visible').and('contain', '€4.99');
+    cy.contains('button:visible', '2 × 60 Genesis Crystals').should('be.visible').and('contain', '1,000 (€5.00)');
+    cy.contains('Genshin Impact ›').should('be.visible');
+
+    cy.contains('div:visible', /^Settings$/).click();
+    cy.location('pathname').should('eq', '/settings');
+    cy.get('[role="radiogroup"][aria-label="Preferred currency"]').within(() => {
+      cy.contains('[role="radio"]', 'EUR').should('have.attr', 'aria-checked', 'true');
+      cy.contains('[role="radio"]', 'JPY').click();
+    });
+    cy.wait('@updateCurrency');
+    cy.reload();
+    cy.get('[role="radiogroup"][aria-label="Preferred currency"]').contains('[role="radio"]', 'JPY')
+      .should('have.attr', 'aria-checked', 'true');
+    cy.contains('div:visible', /^Overview$/).click();
+    cy.location('pathname').should('eq', '/overview');
+    cy.contains('Last 30 days').parent().contains(/¥1,998/).should('be.visible');
+    cy.contains('button:visible', 'Blessing of the Welkin Moon').should('contain.text', '€4.99 (JP¥998)');
+    cy.contains('button:visible', '2 × 60 Genesis Crystals').should('not.contain.text', '(');
+    cy.contains('button:visible', '60 Genesis Crystals').click();
     cy.location('pathname').should('eq', '/game');
     cy.get('[data-testid="game-details"]:visible').within(() => {
-      cy.contains('Fortnite').should('be.visible');
-      cy.contains('1,000 V-Bucks').should('be.visible');
-      cy.contains('Premium Battle Pass').should('not.exist');
+      cy.contains('Publisher: Example publisher').should('be.visible');
+      cy.contains('Your purchase history').parent().contains('60 Genesis Crystals').scrollIntoView().should('be.visible');
     });
   });
 
-  it('opens a shared game URL without showing purchase details to a guest', () => {
-    cy.visit('/game?name=Fortnite');
+  it('lets guests browse all nine cards on mobile and prompts them to log in to track one', () => {
+    cy.viewport(390, 844);
+    cy.visit('/game?name=Genshin%20Impact');
     cy.wait('@readGame');
-    cy.contains('Fortnite').should('be.visible');
-    cy.contains('Log in to see example purchases for this game.').should('be.visible');
-    cy.contains('1,000 V-Bucks').should('not.exist');
+    cy.get('[data-testid^="offer-"]').should('have.length', 9);
+    cy.contains('Your purchase history').should('not.exist');
+    cy.get('[data-testid="offer-genesis-crystals-6480"]').scrollIntoView().within(() => {
+      cy.contains('€99.99').should('be.visible');
+      cy.contains('Log in to track').click();
+    });
+    cy.location('pathname').should('eq', '/login');
   });
 
-  it('opens a catalogue card and returns to the filtered Games page', () => {
+  it('opens Apex from the filtered Games page and shows the six Apex Coins packs', () => {
+    cy.intercept('GET', /\/rest\/v1\/games\?/, [{
+      id: 'catalogue-game',
+      name: 'Apex Legends',
+      cover_image_path: null,
+      game_genres: [{ genres: { name: 'Shooter' } }],
+      game_companies: [{ role: 'publisher', is_primary: true, companies: { name: 'Electronic Arts' } }],
+    }]).as('readApex');
     cy.visit('/games');
-    cy.wait('@readGame');
-    cy.get('[aria-label="Search games"]').type('Fort');
-    cy.contains('a', 'Fortnite')
+    cy.wait('@readApex');
+    cy.get('[aria-label="Search games"]').type('Apex');
+    cy.contains('a', 'Apex Legends')
       .should('have.css', 'flex-basis', '260px')
       .and('have.css', 'border-radius', '18px');
-    cy.contains('a', 'Fortnite').click();
-    cy.wait('@readGame');
+    cy.contains('a', 'Apex Legends').click();
+    cy.wait('@readApex');
     cy.location('pathname').should('eq', '/game');
-    cy.contains('Publisher: Example publisher').should('be.visible');
+    cy.contains('Publisher: Electronic Arts').should('be.visible');
+    cy.get('[data-testid^="offer-apex-coins-"]').should('have.length', 6);
+    cy.get('[data-testid="offer-apex-coins-12500"]').scrollIntoView()
+      .should('contain.text', '€99.99').and('contain.text', '11,500 + 1,000 web bonus');
+    cy.get('[data-testid="offer-apex-coins-500"]')
+      .should('contain.text', '€4.99').and('not.contain.text', 'web bonus');
     cy.contains('Back to Games').click();
     cy.location('pathname').should('eq', '/games');
-    cy.get('[aria-label="Search games"]:visible').should('have.value', 'Fort');
+    cy.get('[aria-label="Search games"]:visible').should('have.value', 'Apex');
   });
 });

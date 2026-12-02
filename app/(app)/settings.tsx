@@ -8,9 +8,11 @@ import { Screen } from '../../src/components/primitives/Screen';
 import { Spinner } from '../../src/components/primitives/Spinner';
 import { Text } from '../../src/components/primitives/Text';
 import { StyledButton } from '../../src/components/StyledButton';
-import { getDisplayName, isValidDisplayName, updateDisplayName } from '../../src/services/profileService';
+import { getDisplayName, isValidDisplayName, updateDisplayName, updatePreferredCurrency } from '../../src/services/profileService';
+import { listPurchaseCurrencies } from '../../src/services/purchaseService';
 import { appearanceOptions, useAppearanceStore } from '../../src/state/useAppearanceStore';
 import { useAuthStore } from '../../src/state/useAuthStore';
+import { usePreferredCurrency } from '../../src/state/usePreferredCurrency';
 import { useThemeColors } from '../../src/theme/theme';
 
 export default function SettingsScreen() {
@@ -49,6 +51,11 @@ export default function SettingsScreen() {
           </View>
           {saveFailed && <Text color={colors.danger}>{t('settings.appearanceError')}</Text>}
         </View>
+        {user && (
+          <View style={[styles.card, cardColors]}>
+            <CurrencySetting key={user.id} userId={user.id} />
+          </View>
+        )}
         <View style={[styles.card, cardColors]}>
           <Text size="lg" weight="bold">{t('settings.profile')}</Text>
           {user ? (
@@ -62,6 +69,73 @@ export default function SettingsScreen() {
         </View>
       </View>
     </Screen>
+  );
+}
+
+function CurrencySetting({ userId }: { userId: string }) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const { state, setCurrency, retry } = usePreferredCurrency(userId);
+  const [options, setOptions] = useState<Awaited<ReturnType<typeof listPurchaseCurrencies>>>();
+  const [optionsError, setOptionsError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void listPurchaseCurrencies().then(
+      (currencies) => { if (active) setOptions(currencies); },
+      () => { if (active) setOptionsError(true); },
+    );
+    return () => { active = false; };
+  }, [attempt]);
+
+  async function save(code: string, minorUnit: number) {
+    setSaving(true);
+    setSaveError(false);
+    try {
+      await updatePreferredCurrency(userId, code);
+      setCurrency({ code, minorUnit });
+    } catch {
+      setSaveError(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <Text size="lg" weight="bold">{t('settings.preferredCurrency')}</Text>
+      <Text color={colors.mutedText}>{t('settings.currencyDescription')}</Text>
+      {state.status === 'error' || optionsError ? (
+        <>
+          <Text color={colors.danger}>{t('settings.currencyLoadError')}</Text>
+          <StyledButton label={t('settings.retry')} variant="secondary" onPress={() => {
+            retry();
+            setOptionsError(false);
+            setAttempt((previous) => previous + 1);
+          }} />
+        </>
+      ) : state.status !== 'ready' || !options ? <Spinner color={colors.accentText} /> : (
+        <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.preferredCurrency')} style={styles.options}>
+          {options.map(({ code, minor_unit }) => {
+            const selected = code === state.currency.code;
+            return (
+              <Pressable key={code} accessibilityRole="radio" aria-checked={selected} disabled={saving}
+                onPress={() => { if (!selected) void save(code, minor_unit); }}
+                style={[styles.option, {
+                  borderColor: selected ? colors.accent : colors.border,
+                  backgroundColor: selected ? colors.accentSoft : colors.surface,
+                }]}>
+                <Text weight="bold" color={selected ? colors.accentText : colors.text}>{code}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      {saveError && <Text color={colors.danger}>{t('settings.currencySaveError')}</Text>}
+    </>
   );
 }
 

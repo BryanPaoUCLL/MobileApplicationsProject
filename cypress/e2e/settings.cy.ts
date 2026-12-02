@@ -33,6 +33,10 @@ describe('Settings', () => {
     });
     cy.intercept('GET', '**/rest/v1/profiles?*', (request) => {
       expect(request.query.id).to.equal(`eq.${user.id}`);
+      if (String(request.query.select).startsWith('default_currency')) {
+        request.reply({ default_currency: 'EUR', currencies: { minor_unit: 2 } });
+        return;
+      }
       request.reply({ display_name: savedName });
     }).as('readProfile');
     cy.intercept('PATCH', '**/rest/v1/profiles?*', (request) => {

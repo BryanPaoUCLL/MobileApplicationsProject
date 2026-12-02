@@ -8,6 +8,7 @@ interface StyledButtonProps {
   onPress: () => void;
   variant?: 'primary' | 'secondary';
   isLoading?: boolean;
+  disabled?: boolean;
   testID?: string;
 }
 
@@ -16,20 +17,22 @@ export function StyledButton({
   onPress,
   variant = 'primary',
   isLoading = false,
+  disabled = false,
   testID,
 }: StyledButtonProps) {
   const colors = useThemeColors();
 
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
-      disabled={isLoading}
+      disabled={isLoading || disabled}
       style={({ pressed }) => [
         styles.base,
         variant === 'primary'
           ? { backgroundColor: pressed ? colors.accentPressed : colors.accent }
           : { backgroundColor: colors.surface, borderColor: colors.border },
-        (isLoading || pressed) && styles.disabled,
+        (isLoading || disabled || pressed) && styles.disabled,
       ]}
       testID={testID}
     >

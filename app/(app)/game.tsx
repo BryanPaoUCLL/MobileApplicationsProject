@@ -4,14 +4,13 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppHeader } from '../../src/components/AppHeader';
+import { GameMicrotransactions } from '../../src/components/GameMicrotransactions';
 import { Screen } from '../../src/components/primitives/Screen';
 import { Spinner } from '../../src/components/primitives/Spinner';
 import { Text } from '../../src/components/primitives/Text';
-import { mockPurchases } from '../../src/data/mockSpending';
 import { getGameByName, type GameCatalogItem } from '../../src/services/gameService';
 import { useAuthStore } from '../../src/state/useAuthStore';
 import { useThemeColors } from '../../src/theme/theme';
-import { formatCurrency } from '../../src/utils/formatCurrency';
 
 type CatalogueState =
   | { status: 'loading' | 'error' }
@@ -21,13 +20,13 @@ export default function GameDetailsScreen() {
   const { name, from } = useLocalSearchParams<{ name?: string; from?: string }>();
   const gameName = typeof name === 'string' ? name.trim() : '';
   const fromGames = from === 'games';
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const userId = useAuthStore((state) => state.user?.id);
   const colors = useThemeColors();
   const { t } = useTranslation();
 
   return (
     <Screen padding="none">
-      <AppHeader authenticated={isAuthenticated} />
+      <AppHeader authenticated={Boolean(userId)} />
       <View style={styles.page} testID="game-details">
         <Pressable
           accessibilityRole="button"
@@ -43,7 +42,7 @@ export default function GameDetailsScreen() {
           </Text>
         </Pressable>
         {gameName && gameName.length <= 160 ? (
-          <GameContent key={gameName} name={gameName} isAuthenticated={isAuthenticated} />
+          <GameContent key={gameName} name={gameName} userId={userId} />
         ) : (
           <Text size="xl" weight="bold">{t('gameDetails.notFound')}</Text>
         )}
@@ -52,14 +51,13 @@ export default function GameDetailsScreen() {
   );
 }
 
-function GameContent({ name, isAuthenticated }: { name: string; isAuthenticated: boolean }) {
+function GameContent({ name, userId }: { name: string; userId?: string }) {
   const colors = useThemeColors();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [catalogue, setCatalogue] = useState<CatalogueState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [coverFailed, setCoverFailed] = useState(false);
   const game = catalogue.status === 'ready' ? catalogue.game : null;
-  const purchases = isAuthenticated ? mockPurchases.filter((purchase) => purchase.gameName === name) : [];
 
   useEffect(() => {
     let active = true;
@@ -70,7 +68,7 @@ function GameContent({ name, isAuthenticated }: { name: string; isAuthenticated:
     return () => { active = false; };
   }, [name, attempt]);
 
-  if (catalogue.status === 'ready' && !game && purchases.length === 0) {
+  if (catalogue.status === 'ready' && !game) {
     return <Text size="xl" weight="bold">{t('gameDetails.notFound')}</Text>;
   }
 
@@ -83,7 +81,7 @@ function GameContent({ name, isAuthenticated }: { name: string; isAuthenticated:
           <Image
             accessibilityLabel={game.name}
             accessibilityRole="image"
-            resizeMode="cover"
+            resizeMode="contain"
             source={{ uri: game.coverImageUrl }}
             onError={() => setCoverFailed(true)}
             style={styles.cover}
@@ -122,31 +120,9 @@ function GameContent({ name, isAuthenticated }: { name: string; isAuthenticated:
           </>
         )}
       </View>
-      <View style={styles.section}>
-        <Text size="lg" weight="bold">{t('gameDetails.microtransactions')}</Text>
-        {purchases.length > 0 ? (
-          <>
-            <Text color={colors.mutedText}>{t('gameDetails.samplePurchases')}</Text>
-            {purchases.map((purchase) => (
-              <View key={purchase.id} style={[styles.card, styles.purchase, cardColors]}>
-                <View style={styles.purchaseInfo}>
-                  <Text weight="bold">{purchase.productName}</Text>
-                  <Text size="sm" color={colors.mutedText}>
-                    {t(`categories.${purchase.category}`)} · {t('time.daysAgo', { count: purchase.daysAgo })}
-                  </Text>
-                </View>
-                <Text weight="bold">
-                  {formatCurrency(purchase.amountMinor, purchase.currency, i18n.resolvedLanguage ?? 'en')}
-                </Text>
-              </View>
-            ))}
-          </>
-        ) : (
-          <Text color={colors.mutedText}>
-            {t(isAuthenticated ? 'gameDetails.noPurchases' : 'gameDetails.guestPurchases')}
-          </Text>
-        )}
-      </View>
+      {game && (
+        <GameMicrotransactions key={userId ?? 'guest'} userId={userId} gameId={game.id} gameName={game.name} />
+      )}
     </>
   );
 }
@@ -159,7 +135,4 @@ const styles = StyleSheet.create({
   cover: { width: '100%', height: 200, borderRadius: 12, marginBottom: 8 },
   genres: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   genre: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 },
-  section: { gap: 10 },
-  purchase: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  purchaseInfo: { flex: 1, gap: 4 },
 });
