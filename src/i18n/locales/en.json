@@ -107,6 +107,8 @@
   },
   "settings": {
     "appearance": "Appearance",
+    "language": "Language",
+    "languageSaveError": "Could not save your language preference. Try again.",
     "preferredCurrency": "Preferred currency",
     "currencyDescription": "Overview converts your spending to this currency.",
     "currencyLoadError": "Could not load currency preferences.",

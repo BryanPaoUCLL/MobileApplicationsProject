@@ -107,6 +107,8 @@
   },
   "settings": {
     "appearance": "Weergave",
+    "language": "Taal",
+    "languageSaveError": "Kan je taalvoorkeur niet opslaan. Probeer opnieuw.",
     "preferredCurrency": "Voorkeursvaluta",
     "currencyDescription": "Het overzicht rekent je uitgaven om naar deze valuta.",
     "currencyLoadError": "Kan de valutavoorkeur niet laden.",

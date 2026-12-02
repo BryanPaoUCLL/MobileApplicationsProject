@@ -12,6 +12,7 @@ import { getDisplayName, isValidDisplayName, updateDisplayName, updatePreferredC
 import { listPurchaseCurrencies } from '../../src/services/purchaseService';
 import { appearanceOptions, useAppearanceStore } from '../../src/state/useAppearanceStore';
 import { useAuthStore } from '../../src/state/useAuthStore';
+import { languageOptions, useLanguageStore } from '../../src/state/useLanguageStore';
 import { usePreferredCurrency } from '../../src/state/usePreferredCurrency';
 import { useThemeColors } from '../../src/theme/theme';
 
@@ -51,6 +52,9 @@ export default function SettingsScreen() {
           </View>
           {saveFailed && <Text color={colors.danger}>{t('settings.appearanceError')}</Text>}
         </View>
+        <View style={[styles.card, cardColors]}>
+          <LanguageSetting />
+        </View>
         {user && (
           <View style={[styles.card, cardColors]}>
             <CurrencySetting key={user.id} userId={user.id} />
@@ -69,6 +73,44 @@ export default function SettingsScreen() {
         </View>
       </View>
     </Screen>
+  );
+}
+
+const languageNames = { en: 'English', nl: 'Nederlands' };
+
+function LanguageSetting() {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const { preference, ready, saving, saveFailed, setPreference } = useLanguageStore();
+  const title = t('settings.language');
+
+  return (
+    <>
+      <Text size="lg" weight="bold">{title}</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel={title} style={styles.options}>
+        {languageOptions.map((option) => {
+          const selected = preference === option;
+          return (
+            <Pressable
+              key={option}
+              accessibilityRole="radio"
+              aria-checked={selected}
+              disabled={!ready || saving}
+              onPress={() => void setPreference(option)}
+              style={[styles.option, {
+                borderColor: selected ? colors.accent : colors.border,
+                backgroundColor: selected ? colors.accentSoft : colors.surface,
+              }]}
+            >
+              <Text weight="bold" color={selected ? colors.accentText : colors.text}>
+                {option === 'system' ? t('settings.theme.system') : languageNames[option]}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {saveFailed && <Text color={colors.danger}>{t('settings.languageSaveError')}</Text>}
+    </>
   );
 }
 

@@ -15,6 +15,31 @@ describe('Settings', () => {
     cy.location('pathname').should('eq', '/games');
   });
 
+  it('lets a guest change the language and switch back to the device language', () => {
+    cy.viewport(390, 844);
+    cy.visit('/');
+    cy.get('[aria-label="Open navigation menu"]').click();
+    cy.contains('Settings').click();
+    cy.location('pathname').should('eq', '/settings');
+    cy.get('[role="radiogroup"][aria-label="Language"]').within(() => {
+      cy.get('[role="radio"]').then(($options) => {
+        expect($options.toArray().map((option) => option.textContent)).to.deep.equal(['System', 'English', 'Nederlands']);
+      });
+      cy.contains('[role="radio"]', 'System').should('have.attr', 'aria-checked', 'true');
+      cy.contains('[role="radio"]', 'Nederlands').click();
+    });
+    cy.get('html').should('have.attr', 'lang', 'nl');
+    cy.get('[aria-label="Navigatiemenu openen"]').should('be.visible');
+    cy.reload();
+    cy.get('[role="radiogroup"][aria-label="Taal"]').within(() => {
+      cy.contains('[role="radio"]', 'Nederlands').should('have.attr', 'aria-checked', 'true');
+      cy.contains('[role="radio"]', 'Systeem').click();
+    });
+    cy.get('html').should('have.attr', 'lang', 'en');
+    cy.get('[role="radiogroup"][aria-label="Language"]')
+      .contains('[role="radio"]', 'System').should('have.attr', 'aria-checked', 'true');
+  });
+
   it('validates, saves, and retries a profile edit with a mocked backend', () => {
     const user = {
       id: '32a8eebc-5f44-42ab-adb2-f52b3a68c29a',
