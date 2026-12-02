@@ -55,9 +55,10 @@ function toCatalogItem(game: CatalogRow): GameCatalogItem {
     .map((relationship) => relationship.genres?.name)
     .filter((name): name is string => name !== undefined)
     .sort((first, second) => first.localeCompare(second));
-  const coverImageUrl = game.cover_image_path === null
+  const coverImagePath = game.cover_image_path ?? (game.name === 'Roblox' ? 'roblox.webp' : null);
+  const coverImageUrl = coverImagePath === null
     ? null
-    : supabase.storage.from(GAME_IMAGES_BUCKET).getPublicUrl(game.cover_image_path).data.publicUrl;
+    : supabase.storage.from(GAME_IMAGES_BUCKET).getPublicUrl(coverImagePath).data.publicUrl;
 
   return { id: game.id, name: game.name, publisher, genres, coverImageUrl };
 }
