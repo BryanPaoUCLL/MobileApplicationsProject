@@ -138,6 +138,7 @@
     "virtual_currency": "Virtuele valuta",
     "battle_pass": "Battle pass",
     "daily_rewards_pass": "Pas met dagelijkse beloningen",
+    "dlc": "Uitbreiding",
     "virtualCurrency": "Virtuele valuta",
     "battlePass": "Battle pass",
     "subscription": "Abonnement",
@@ -156,6 +157,7 @@
     "microtransactions": "Microtransacties",
     "noOffers": "Er zijn nog geen vooraf ingestelde aanbiedingen voor deze game.",
     "referencePrices": "Richtprijzen in EUR. Winkelprijzen kunnen afwijken.",
+    "monthlyPrice": "{{amount}} / maand",
     "purchaseHistory": "Je aankoopgeschiedenis",
     "noPurchases": "Je hebt nog geen microtransacties voor deze game geregistreerd."
   },

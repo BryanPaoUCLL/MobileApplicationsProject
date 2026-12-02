@@ -4,11 +4,12 @@ import type { Ionicons } from '@expo/vector-icons';
 export type MicrotransactionOffer = {
   id: string;
   name: string;
-  category: 'virtual_currency' | 'battle_pass' | 'daily_rewards_pass';
+  category: 'virtual_currency' | 'battle_pass' | 'daily_rewards_pass' | 'subscription' | 'dlc' | 'cosmetic';
   amountMinor: number;
   currency: string;
   minorUnit: number;
   icon: ComponentProps<typeof Ionicons>['name'];
+  billingPeriod?: 'month';
 };
 
 const genshinOffers: MicrotransactionOffer[] = [
@@ -33,37 +34,37 @@ const genshinOffers: MicrotransactionOffer[] = [
   })),
 ];
 
-const apexOffers: MicrotransactionOffer[] = [
+function currencyOffers(
+  idPrefix: string,
+  unit: string,
+  packs: readonly { quantity: number; amountMinor: number }[],
+): MicrotransactionOffer[] {
+  return packs.map(({ quantity, amountMinor }) => ({
+    id: `${idPrefix}-${quantity}`,
+    name: `${quantity.toLocaleString('en-US')} ${unit}`,
+    category: 'virtual_currency',
+    amountMinor,
+    currency: 'EUR',
+    minorUnit: 2,
+    icon: 'cash-outline',
+  }));
+}
+
+const apexOffers = currencyOffers('apex-coins', 'Apex Coins', [
   { quantity: 12500, amountMinor: 9999 },
   { quantity: 7200, amountMinor: 5999 },
   { quantity: 4600, amountMinor: 3999 },
   { quantity: 2250, amountMinor: 1999 },
   { quantity: 1000, amountMinor: 999 },
   { quantity: 500, amountMinor: 499 },
-].map(({ quantity, amountMinor }): MicrotransactionOffer => ({
-  id: `apex-coins-${quantity}`,
-  name: `${quantity.toLocaleString('en-US')} Apex Coins`,
-  category: 'virtual_currency',
-  amountMinor,
-  currency: 'EUR',
-  minorUnit: 2,
-  icon: 'cash-outline',
-}));
+]);
 
-const fortniteOffers: MicrotransactionOffer[] = [
+const fortniteOffers = currencyOffers('v-bucks', 'V-Bucks', [
   { quantity: 800, amountMinor: 899 },
   { quantity: 2400, amountMinor: 2299 },
   { quantity: 4500, amountMinor: 3699 },
   { quantity: 12500, amountMinor: 8999 },
-].map(({ quantity, amountMinor }): MicrotransactionOffer => ({
-  id: `v-bucks-${quantity}`,
-  name: `${quantity.toLocaleString('en-US')} V-Bucks`,
-  category: 'virtual_currency',
-  amountMinor,
-  currency: 'EUR',
-  minorUnit: 2,
-  icon: 'cash-outline',
-}));
+]);
 
 const honkaiOffers: MicrotransactionOffer[] = [
   ...[
@@ -89,9 +90,41 @@ const honkaiOffers: MicrotransactionOffer[] = [
 
 const offersByGame = new Map<string, readonly MicrotransactionOffer[]>([
   ['Apex Legends', apexOffers],
-  ['Fortnite', fortniteOffers],
+  ['Fortnite', [
+    { id: 'fortnite-crew', name: 'Fortnite Crew', category: 'subscription', amountMinor: 1199, currency: 'EUR', minorUnit: 2, icon: 'calendar-outline', billingPeriod: 'month' },
+    ...fortniteOffers,
+  ]],
   ['Genshin Impact', genshinOffers],
   ['Honkai: Star Rail', honkaiOffers],
+  ['League of Legends', currencyOffers('riot-points', 'RP', [
+    { quantity: 575, amountMinor: 499 },
+    { quantity: 1380, amountMinor: 1099 },
+    { quantity: 2800, amountMinor: 2199 },
+  ])],
+  ['Minecraft', [
+    { id: 'marketplace-pass', name: 'Marketplace Pass', category: 'subscription', amountMinor: 399, currency: 'EUR', minorUnit: 2, icon: 'calendar-outline', billingPeriod: 'month' },
+    { id: 'realms-plus', name: 'Realms Plus', category: 'subscription', amountMinor: 799, currency: 'EUR', minorUnit: 2, icon: 'calendar-outline', billingPeriod: 'month' },
+    { id: 'plastic-texture-pack', name: 'Plastic Texture Pack', category: 'dlc', amountMinor: 299, currency: 'EUR', minorUnit: 2, icon: 'layers-outline' },
+    { id: 'skin-pack-1', name: 'Skin Pack 1', category: 'cosmetic', amountMinor: 199, currency: 'EUR', minorUnit: 2, icon: 'shirt-outline' },
+    ...currencyOffers('minecoins', 'Minecoins', [
+      { quantity: 1720, amountMinor: 999 },
+      { quantity: 3500, amountMinor: 1999 },
+      { quantity: 8800, amountMinor: 4999 },
+    ]),
+  ]],
+  ['Overwatch 2', [
+    { id: 'ultimate-battle-pass-2026-season-5', name: 'Ultimate Battle Pass Bundle (2026 Season 5)', category: 'battle_pass', amountMinor: 3999, currency: 'EUR', minorUnit: 2, icon: 'trophy' },
+    ...currencyOffers('overwatch-coins', 'Overwatch Coins', [
+      { quantity: 500, amountMinor: 499 },
+      { quantity: 1000, amountMinor: 999 },
+      { quantity: 2000, amountMinor: 1999 },
+    ]),
+  ]],
+  ['Valorant', currencyOffers('valorant-points', 'VALORANT Points', [
+    { quantity: 475, amountMinor: 499 },
+    { quantity: 1000, amountMinor: 999 },
+    { quantity: 2050, amountMinor: 1999 },
+  ])],
 ]);
 
 export function getMicrotransactionOffers(gameName: string): readonly MicrotransactionOffer[] {

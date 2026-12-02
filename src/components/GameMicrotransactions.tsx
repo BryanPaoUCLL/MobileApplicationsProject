@@ -39,7 +39,8 @@ export function GameMicrotransactions({ userId, gameId, gameName }: {
           <Text color={colors.mutedText}>{t('gameDetails.referencePrices')}</Text>
           <View style={styles.grid}>
             {offers.map((offer) => {
-              const price = formatCurrency(offer.amountMinor, offer.currency, language, offer.minorUnit);
+              const amount = formatCurrency(offer.amountMinor, offer.currency, language, offer.minorUnit);
+              const price = offer.billingPeriod === 'month' ? t('gameDetails.monthlyPrice', { amount }) : amount;
               const action = t(userId ? 'purchase.log' : 'purchase.loginToLog');
 
               return (
