@@ -631,7 +631,10 @@ export type Database = {
           item_name: string
           amount_minor: number
           currency_code: string
-        } & ({ purchased_on: string; purchase_quantity: number } | { purchased_on?: never; purchase_quantity?: never })
+        } & (
+          | { purchased_on: string; purchase_quantity: number; purchase_category?: string }
+          | { purchased_on?: never; purchase_quantity?: never; purchase_category?: never }
+        )
         Returns: undefined
       }
     }

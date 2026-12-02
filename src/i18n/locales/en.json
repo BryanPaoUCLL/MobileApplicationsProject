@@ -134,6 +134,10 @@
     "retry": "Try again"
   },
   "categories": {
+    "microtransaction": "Microtransaction",
+    "virtual_currency": "Virtual currency",
+    "battle_pass": "Battle pass",
+    "daily_rewards_pass": "Daily rewards pass",
     "virtualCurrency": "Virtual currency",
     "battlePass": "Battle pass",
     "subscription": "Subscription",
@@ -152,8 +156,6 @@
     "microtransactions": "Microtransactions",
     "noOffers": "No preset offers for this game yet.",
     "referencePrices": "Reference prices in EUR. Store prices may vary.",
-    "webBonus": "{{base}} + {{bonus}} web bonus",
-    "includedBonus": "Includes {{amount}} bonus ({{percent}}% extra)",
     "purchaseHistory": "Your purchase history",
     "noPurchases": "You haven’t recorded any microtransactions for this game."
   },

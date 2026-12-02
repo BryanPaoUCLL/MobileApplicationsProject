@@ -29,7 +29,7 @@ export async function listPurchases(userId: string, gameId?: string): Promise<Pu
     .order('id', { ascending: false });
 
   if (gameId) {
-    query.eq('products.game_id', gameId).eq('products.category_slug', 'microtransaction');
+    query.eq('products.game_id', gameId);
   } else {
     const now = Date.now();
     query.gte('purchased_at', new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString());

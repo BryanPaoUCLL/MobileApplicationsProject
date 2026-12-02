@@ -72,14 +72,13 @@ describe('Game details', () => {
       expect(request.query.user_id).to.equal(`eq.${user.id}`);
       if (request.query['products.game_id']) {
         expect(request.query['products.game_id']).to.equal('eq.catalogue-game');
-        expect(request.query['products.category_slug']).to.equal('eq.microtransaction');
       } else {
         expect(request.query.purchased_at).to.match(/^gte\./);
       }
       request.reply([...recorded.values()]);
     }).as('readPurchases');
     cy.intercept('POST', '**/rest/v1/rpc/record_microtransaction', (request) => {
-      const { purchase_id, game_id, item_name, amount_minor, currency_code, purchased_on, purchase_quantity } = request.body;
+      const { purchase_id, game_id, item_name, amount_minor, currency_code, purchased_on, purchase_quantity, purchase_category } = request.body;
       expect(game_id).to.equal('catalogue-game');
       recorded.set(purchase_id, {
         id: purchase_id,
@@ -87,7 +86,7 @@ describe('Game details', () => {
         quantity: purchase_quantity,
         purchased_at: purchased_on,
         currencies: { code: currency_code, minor_unit: currency_code === 'JPY' ? 0 : 2 },
-        products: { name: item_name, category_slug: 'microtransaction', games: { name: 'Genshin Impact' } },
+        products: { name: item_name, category_slug: purchase_category, games: { name: 'Genshin Impact' } },
       });
       if (!firstRequestId) {
         firstRequestId = purchase_id;
@@ -105,6 +104,7 @@ describe('Game details', () => {
     cy.wait('@readGame');
     cy.get('[data-testid="offer-welkin-moon"]').within(() => {
       cy.contains('€4.99').should('be.visible');
+      cy.contains('Daily rewards pass').should('be.visible');
       cy.contains('Log purchase').click();
     });
     cy.get('[data-testid="purchase-date"]').should('have.value', dateInput(new Date()));
@@ -113,15 +113,16 @@ describe('Game details', () => {
     cy.get('@savePurchase.all').should('have.length', 0);
     cy.get('[data-testid="confirm-purchase"]').click();
     cy.wait('@savePurchase').its('request.body').should('include', {
-      item_name: 'Blessing of the Welkin Moon', amount_minor: 499, currency_code: 'EUR', purchase_quantity: 1,
+      item_name: 'Blessing of the Welkin Moon', amount_minor: 499, currency_code: 'EUR',
+      purchase_quantity: 1, purchase_category: 'daily_rewards_pass',
     });
     cy.contains('Could not save your purchase').should('be.visible');
     cy.get('[data-testid="confirm-purchase"]').click();
     cy.wait('@savePurchase').then(({ request }) => {
       expect(request.body.purchase_id).to.equal(firstRequestId);
     });
-    cy.get('[data-testid="offer-welkin-moon"]').contains('Purchase logged').should('be.visible');
-    cy.get('[data-testid="offer-genesis-crystals-60"]').within(() => {
+    cy.get('[data-testid="offer-welkin-moon"]').contains('Purchase logged').scrollIntoView().should('be.visible');
+    cy.get('[data-testid="offer-genesis-crystals-60"]').scrollIntoView().within(() => {
       cy.contains('€0.99').should('be.visible');
       cy.contains('Log purchase').click();
     });
@@ -134,6 +135,7 @@ describe('Game details', () => {
     cy.get('[data-testid="confirm-purchase"]').click();
     cy.wait('@savePurchase').its('request.body').should('include', {
       item_name: '60 Genesis Crystals', amount_minor: 1000, currency_code: 'JPY', purchase_quantity: 2,
+      purchase_category: 'virtual_currency',
       purchased_on: new Date(`${dateInput(yesterday)}T00:00:00`).toISOString(),
     });
     cy.contains('Your purchase history').parent().contains('60 Genesis Crystals').scrollIntoView().should('be.visible');
@@ -147,6 +149,8 @@ describe('Game details', () => {
     cy.contains('Last 30 days').parent().contains('€9.99').should('be.visible');
     cy.contains('button:visible', 'Blessing of the Welkin Moon').should('be.visible').and('contain', '€4.99');
     cy.contains('button:visible', '2 × 60 Genesis Crystals').should('be.visible').and('contain', '1,000 (€5.00)');
+    cy.contains('button:visible', 'Blessing of the Welkin Moon').should('contain.text', 'Daily rewards pass');
+    cy.contains('button:visible', '2 × 60 Genesis Crystals').should('contain.text', 'Virtual currency');
     cy.contains('Genshin Impact ›').should('be.visible');
 
     cy.contains('div:visible', /^Settings$/).click();
@@ -205,7 +209,7 @@ describe('Game details', () => {
     cy.contains('Publisher: Electronic Arts').should('be.visible');
     cy.get('[data-testid^="offer-apex-coins-"]').should('have.length', 6);
     cy.get('[data-testid="offer-apex-coins-12500"]').scrollIntoView()
-      .should('contain.text', '€99.99').and('contain.text', '11,500 + 1,000 web bonus');
+      .should('contain.text', '12,500 Apex Coins').and('contain.text', '€99.99').and('not.contain.text', 'web bonus');
     cy.get('[data-testid="offer-apex-coins-500"]')
       .should('contain.text', '€4.99').and('not.contain.text', 'web bonus');
     cy.contains('Back to Games').click();

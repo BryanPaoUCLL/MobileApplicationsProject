@@ -83,6 +83,7 @@ export function PurchaseDetailsModal({ gameId, offer, onClose, onSaved }: {
         currency_code: currency.code,
         purchased_on: purchasedOn,
         purchase_quantity: quantityNumber,
+        purchase_category: offer.category,
       });
       onSaved();
     } catch {

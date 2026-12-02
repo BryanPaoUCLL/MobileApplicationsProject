@@ -21,7 +21,6 @@ export function GameMicrotransactions({ userId, gameId, gameName }: {
   const { width } = useWindowDimensions();
   const colors = useThemeColors();
   const language = i18n.resolvedLanguage ?? 'en';
-  const numberFormat = new Intl.NumberFormat(language);
   const { state, refresh } = usePurchases(userId, gameId);
   const [selectedOffer, setSelectedOffer] = useState<MicrotransactionOffer>();
   const [lastSavedOfferId, setLastSavedOfferId] = useState<string>();
@@ -52,22 +51,7 @@ export function GameMicrotransactions({ userId, gameId, gameName }: {
                   </View>
                   <View style={styles.offerBody}>
                     <Text weight="bold">{offer.name}</Text>
-                    {offer.webBonus && (
-                      <Text size="sm" color={colors.mutedText}>
-                        {t('gameDetails.webBonus', {
-                          base: numberFormat.format(offer.webBonus.baseAmount),
-                          bonus: numberFormat.format(offer.webBonus.bonusAmount),
-                        })}
-                      </Text>
-                    )}
-                    {offer.includedBonus && (
-                      <Text size="sm" color={colors.mutedText}>
-                        {t('gameDetails.includedBonus', {
-                          amount: numberFormat.format(offer.includedBonus.amount),
-                          percent: offer.includedBonus.extraPercent,
-                        })}
-                      </Text>
-                    )}
+                    <Text size="sm" color={colors.mutedText}>{t(`categories.${offer.category}`)}</Text>
                     <Text size="lg" weight="bold" color={colors.accentText}>{price}</Text>
                     <View style={styles.offerAction}>
                       {lastSavedOfferId === offer.id && (
@@ -115,7 +99,8 @@ export function GameMicrotransactions({ userId, gameId, gameName }: {
                       : purchase.productName}
                   </Text>
                   <Text size="sm" color={colors.mutedText}>
-                    {new Date(purchase.purchasedAt).toLocaleDateString(language)}
+                    {t(`categories.${purchase.category}`, { defaultValue: purchase.category })}
+                    {' · '}{new Date(purchase.purchasedAt).toLocaleDateString(language)}
                   </Text>
                 </View>
                 <Text weight="bold">

@@ -134,6 +134,10 @@
     "retry": "Opnieuw proberen"
   },
   "categories": {
+    "microtransaction": "Microtransactie",
+    "virtual_currency": "Virtuele valuta",
+    "battle_pass": "Battle pass",
+    "daily_rewards_pass": "Pas met dagelijkse beloningen",
     "virtualCurrency": "Virtuele valuta",
     "battlePass": "Battle pass",
     "subscription": "Abonnement",
@@ -152,8 +156,6 @@
     "microtransactions": "Microtransacties",
     "noOffers": "Er zijn nog geen vooraf ingestelde aanbiedingen voor deze game.",
     "referencePrices": "Richtprijzen in EUR. Winkelprijzen kunnen afwijken.",
-    "webBonus": "{{base}} + {{bonus}} online bonus",
-    "includedBonus": "Inclusief {{amount}} bonus ({{percent}}% extra)",
     "purchaseHistory": "Je aankoopgeschiedenis",
     "noPurchases": "Je hebt nog geen microtransacties voor deze game geregistreerd."
   },
