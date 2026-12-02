@@ -20,20 +20,19 @@ export async function listPurchaseCurrencies() {
   return data;
 }
 
-export async function listPurchases(userId: string, gameId?: string): Promise<Purchase[]> {
-  const pageSize = 100;
+type PurchaseScope = { gameId: string } | { since: string } | { limit: number };
+
+export async function listPurchases(userId: string, scope: PurchaseScope): Promise<Purchase[]> {
+  const pageSize = 'limit' in scope ? scope.limit : 100;
   const query = getSupabaseClient().from('purchases').select(
     'id, amount_minor, quantity, purchased_at, currencies!inner(code, minor_unit), products!inner(name, category_slug, games(name))',
   ).eq('user_id', userId)
     .order('purchased_at', { ascending: false })
+    .order('created_at', { ascending: false })
     .order('id', { ascending: false });
 
-  if (gameId) {
-    query.eq('products.game_id', gameId);
-  } else {
-    const now = Date.now();
-    query.gte('purchased_at', new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString());
-  }
+  if ('gameId' in scope) query.eq('products.game_id', scope.gameId);
+  if ('since' in scope) query.gte('purchased_at', scope.since);
 
   const purchases: Purchase[] = [];
   for (let offset = 0; ; offset += pageSize) {
@@ -54,7 +53,7 @@ export async function listPurchases(userId: string, gameId?: string): Promise<Pu
       });
     }
 
-    if (data.length < pageSize) return purchases;
+    if ('limit' in scope || data.length < pageSize) return purchases;
   }
 }
 

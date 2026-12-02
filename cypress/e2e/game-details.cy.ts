@@ -70,12 +70,20 @@ describe('Game details', () => {
     ]).as('readCurrencies');
     cy.intercept('GET', '**/rest/v1/purchases?*', (request) => {
       expect(request.query.user_id).to.equal(`eq.${user.id}`);
+      let purchases = [...recorded.values()].sort((first, second) =>
+        second.purchased_at.localeCompare(first.purchased_at),
+      );
       if (request.query['products.game_id']) {
         expect(request.query['products.game_id']).to.equal('eq.catalogue-game');
+      } else if (request.query.purchased_at) {
+        const since = String(request.query.purchased_at);
+        expect(since).to.match(/^gte\./);
+        purchases = purchases.filter(({ purchased_at }) => purchased_at >= since.slice(4));
       } else {
-        expect(request.query.purchased_at).to.match(/^gte\./);
+        expect(request.query.limit).to.equal('5');
       }
-      request.reply([...recorded.values()]);
+      const offset = Number(request.query.offset ?? 0);
+      request.reply(purchases.slice(offset, offset + Number(request.query.limit)));
     }).as('readPurchases');
     let rejectRemoval = true;
     cy.intercept('DELETE', '**/rest/v1/purchases?*', (request) => {
@@ -112,7 +120,7 @@ describe('Game details', () => {
     cy.get('[data-testid="password-input"]').type('mock-password');
     cy.get('[data-testid="login-button"]').click();
     cy.location('pathname').should('eq', '/overview');
-    cy.contains('No purchases in the last 30 days').should('be.visible');
+    cy.contains('No purchases yet.').should('be.visible');
     cy.visit('/game?name=Genshin%20Impact');
     cy.wait('@readGame');
     cy.get('[data-testid="offer-welkin-moon"]').within(() => {
@@ -206,7 +214,32 @@ describe('Game details', () => {
       cy.contains('You haven’t recorded any microtransactions for this game.').should('be.visible');
     });
     cy.get('[data-testid="game-details"]:visible').parent().contains(/^Overview$/).click();
-    cy.contains('No purchases in the last 30 days').should('be.visible');
+    cy.contains('No purchases yet.').should('be.visible');
+
+    cy.then(() => {
+      for (let index = 1; index <= 6; index++) {
+        const id = `older-${index}`;
+        recorded.set(id, {
+          id,
+          amount_minor: 500,
+          quantity: 1,
+          purchased_at: new Date(Date.now() - (40 + index) * 24 * 60 * 60 * 1000).toISOString(),
+          currencies: { code: 'JPY', minor_unit: 0 },
+          products: { name: `Older purchase ${index}`, category_slug: 'virtual_currency', games: { name: 'Genshin Impact' } },
+        });
+      }
+    });
+    cy.reload();
+    cy.get('[aria-label^="Remove Older purchase"]').should('have.length', 5);
+    cy.contains('Older purchase 1').should('be.visible');
+    cy.contains('Older purchase 6').should('not.exist');
+    cy.contains('Last 30 days').parent().contains(/^0$/).should('be.visible');
+    cy.get('[aria-label="Remove Older purchase 1"]').click();
+    cy.get('[aria-label="Confirm removal of Older purchase 1"]').click();
+    cy.wait('@deletePurchase');
+    cy.contains('Older purchase 1').should('not.exist');
+    cy.get('[aria-label^="Remove Older purchase"]').should('have.length', 5);
+    cy.contains('Older purchase 6').should('exist');
   });
 
   it('lets guests browse all nine cards on mobile and prompts them to log in to track one', () => {

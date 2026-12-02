@@ -27,25 +27,24 @@ function OverviewContent({ userId }: { userId?: string }) {
 	const language = i18n.resolvedLanguage ?? "en";
 	const isAuthenticated = Boolean(userId);
 	const { state, refresh, removal, remove } = usePurchases(userId);
-	const visiblePurchases = state.status === "ready" ? state.purchases : [];
+	const summaryPurchases = state.status === "ready" ? state.purchases : [];
+	const recentPurchases = state.status === "ready" ? state.recentPurchases : [];
 	const preference = usePreferredCurrency(userId);
 	const preferred = preference.state.status === "ready" ? preference.state.currency : undefined;
-	const needsRates = Boolean(preferred && visiblePurchases.some(({ currency }) => currency !== preferred.code));
+	const summaryNeedsRates = Boolean(preferred && summaryPurchases.some(({ currency }) => currency !== preferred.code));
+	const needsRates = summaryNeedsRates || Boolean(preferred && recentPurchases.some(({ currency }) => currency !== preferred.code));
 	const exchange = useExchangeRates(needsRates);
 	const rates = exchange.state.status === "ready" ? exchange.state.rates : undefined;
-	const convertedPurchases = visiblePurchases.map((purchase) => ({
-		purchase,
-		converted: preferred ? convertPurchase(purchase, preferred, rates) : null,
-	}));
-	const convertedTotal = convertedPurchases.reduce((sum, { converted }) => sum + (converted ?? 0), 0);
-	const hasTotal = Boolean(preferred && visiblePurchases.length > 0 && Number.isSafeInteger(convertedTotal) &&
-		convertedPurchases.every(({ converted }) => converted !== null));
-	const converting = visiblePurchases.length > 0 &&
-		(preference.state.status === "loading" || (needsRates && exchange.state.status === "loading"));
-	const conversionUnavailable = visiblePurchases.length > 0 && !hasTotal && !converting;
+	const convertedAmounts = summaryPurchases.map((purchase) => preferred ? convertPurchase(purchase, preferred, rates) : null);
+	const convertedTotal = convertedAmounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0);
+	const hasTotal = Boolean(preferred && summaryPurchases.length > 0 && Number.isSafeInteger(convertedTotal) &&
+		convertedAmounts.every((amount) => amount !== null));
+	const converting = summaryPurchases.length > 0 &&
+		(preference.state.status === "loading" || (summaryNeedsRates && exchange.state.status === "loading"));
+	const conversionUnavailable = summaryPurchases.length > 0 && !hasTotal && !converting;
 	const totals = new Map<string, { amountMinor: number; minorUnit: number }>();
 	const purchasesByGame = new Map<string, number>();
-	for (const { gameName, amountMinor, currency, minorUnit } of visiblePurchases) {
+	for (const { gameName, amountMinor, currency, minorUnit } of summaryPurchases) {
 		totals.set(currency, { amountMinor: (totals.get(currency)?.amountMinor ?? 0) + amountMinor, minorUnit });
 		if (gameName) purchasesByGame.set(gameName, (purchasesByGame.get(gameName) ?? 0) + 1);
 	}
@@ -68,14 +67,14 @@ function OverviewContent({ userId }: { userId?: string }) {
 					<Text color={colors.accentText} weight="bold">
 						{t("overview.lastThirtyDays")}
 					</Text>
-					{!visiblePurchases.length && <Text size="xl" weight="bold">—</Text>}
+					{!summaryPurchases.length && <Text size="xl" weight="bold">—</Text>}
 					{converting && <Spinner color={colors.accentText} />}
 					{hasTotal && preferred && (
 						<>
 							<Text size="xl" weight="bold">
 								{formatCurrency(convertedTotal, preferred.code, language, preferred.minorUnit)}
 							</Text>
-							{needsRates && <Text size="sm" color={colors.mutedText}>{t("overview.estimatedTotal")}</Text>}
+							{summaryNeedsRates && <Text size="sm" color={colors.mutedText}>{t("overview.estimatedTotal")}</Text>}
 						</>
 					)}
 					{conversionUnavailable && [...totals].map(([currency, { amountMinor, minorUnit }]) => (
@@ -98,7 +97,7 @@ function OverviewContent({ userId }: { userId?: string }) {
 								{t("overview.purchases")}
 							</Text>
 							<Text size="lg" weight="bold">
-								{state.status === "ready" ? visiblePurchases.length : "—"}
+								{state.status === "ready" ? summaryPurchases.length : "—"}
 							</Text>
 						</View>
 						<View style={styles.stat}>
@@ -123,8 +122,9 @@ function OverviewContent({ userId }: { userId?: string }) {
 					)}
 
 					<View style={styles.purchaseList}>
-						{convertedPurchases.map(({ purchase, converted }) => {
+						{recentPurchases.map((purchase) => {
 							const { gameName } = purchase;
+							const converted = preferred ? convertPurchase(purchase, preferred, rates) : null;
 							return (
 							<View key={purchase.id} style={[styles.purchaseCard, {
 								backgroundColor: colors.surface, borderColor: colors.border,
@@ -185,7 +185,7 @@ function OverviewContent({ userId }: { userId?: string }) {
 								<StyledButton variant="secondary" label={t("games.retry")} onPress={refresh} />
 							</>
 						)}
-						{isAuthenticated && state.status === "ready" && visiblePurchases.length === 0 && (
+						{isAuthenticated && state.status === "ready" && recentPurchases.length === 0 && (
 							<>
 								<Text color={colors.mutedText}>{t("overview.noPurchases")}</Text>
 								<StyledButton variant="secondary" label={t("navigation.games")} onPress={() => router.push("/games")} />

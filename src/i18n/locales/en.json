@@ -83,7 +83,7 @@
     "purchases": "Purchases",
     "topGame": "Most purchases by game",
     "recentPurchases": "Recent purchases",
-    "noPurchases": "No purchases in the last 30 days. Open a game to track a microtransaction.",
+    "noPurchases": "No purchases yet. Open a game to track a microtransaction.",
     "loginPromptTitle": "Log in to start tracking",
     "loginPromptDescription": "Your purchases and spending insights will appear here.",
     "loginPromptAction": "Log in"
