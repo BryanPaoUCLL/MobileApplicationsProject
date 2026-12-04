@@ -274,6 +274,42 @@ describe('Game details', () => {
     cy.contains('Total spent').parent().contains(/¥2,500/).should('be.visible');
   });
 
+  it('opens and closes the mobile menu with swipes and buttons', () => {
+    cy.viewport(390, 844);
+    cy.visit('/game?name=Genshin%20Impact');
+    cy.wait('@readGame');
+    const openButton = '[aria-label="Open navigation menu"]';
+    const closeButton = '[aria-label="Close navigation menu"]';
+    cy.get(openButton).should('be.visible');
+
+    function swipe(selector: string, startX: number, startY: number, endX: number, endY: number) {
+      cy.get(selector).first().then(([$target]) => {
+        const browser = $target.ownerDocument.defaultView as Window & typeof globalThis;
+        const start = new browser.Touch({ identifier: 1, target: $target, pageX: startX, pageY: startY });
+        const end = new browser.Touch({ identifier: 1, target: $target, pageX: endX, pageY: endY });
+        $target.dispatchEvent(new browser.TouchEvent('touchstart', { bubbles: true, touches: [start], changedTouches: [start] }));
+        $target.dispatchEvent(new browser.TouchEvent('touchmove', { bubbles: true, touches: [end], changedTouches: [end] }));
+        $target.dispatchEvent(new browser.TouchEvent('touchend', { bubbles: true, changedTouches: [end] }));
+      });
+    }
+
+    const gameDetails = '[data-testid="game-details"]';
+    swipe(gameDetails, 35, 200, 45, 320);
+    cy.get(closeButton).should('not.exist');
+    swipe(gameDetails, 100, 200, 210, 205);
+    cy.get(closeButton).should('not.exist');
+    swipe(gameDetails, 55, 200, 104, 210);
+    cy.get(closeButton).first().should('be.visible');
+    swipe(closeButton, 140, 200, 210, 205);
+    cy.get(closeButton).first().should('be.visible');
+    swipe(closeButton, 200, 200, 145, 210);
+    cy.get(closeButton).should('not.exist');
+    cy.location('pathname').should('eq', '/game');
+    cy.get(openButton).click();
+    cy.get(closeButton).first().should('be.visible').click();
+    cy.get(closeButton).should('not.exist');
+  });
+
   it('lets guests browse all nine cards on mobile and prompts them to log in to track one', () => {
     cy.viewport(390, 844);
     cy.visit('/game?name=Genshin%20Impact&__EXPO_ROUTER_key=legacy');

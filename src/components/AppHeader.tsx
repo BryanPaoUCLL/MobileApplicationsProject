@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   Modal,
   Image,
@@ -13,7 +13,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../state/useAuthStore';
 import { useThemeColors } from '../theme/theme';
+import { useScreenEdgeSwipe } from './primitives/Screen';
 import { Text } from './primitives/Text';
+import { horizontalSwipeStyle, useHorizontalSwipe } from './useHorizontalSwipe';
 
 interface AppHeaderProps {
   authenticated?: boolean;
@@ -26,6 +28,10 @@ export function AppHeader({ authenticated = false }: AppHeaderProps) {
   const logout = useAuthStore((state) => state.logout);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isMobile = width < 700;
+  const openMenu = useCallback(() => setIsMenuOpen(true), []);
+  const closeMenu = () => setIsMenuOpen(false);
+  useScreenEdgeSwipe(openMenu, isMobile && !isMenuOpen);
+  const dismissSwipe = useHorizontalSwipe(isMenuOpen ? closeMenu : null, 'left');
 
   const navigate = (path: '/' | '/login' | '/overview' | '/games' | '/settings') => {
     setIsMenuOpen(false);
@@ -48,7 +54,7 @@ export function AppHeader({ authenticated = false }: AppHeaderProps) {
                 accessibilityLabel={t('navigation.openMenu')}
                 accessibilityRole="button"
                 hitSlop={8}
-                onPress={() => setIsMenuOpen(true)}
+                onPress={openMenu}
                 style={({ pressed }) => [
                   styles.menuButton,
                   { backgroundColor: colors.accentSoft },
@@ -142,11 +148,11 @@ export function AppHeader({ authenticated = false }: AppHeaderProps) {
 
       <Modal
         animationType="fade"
-        onRequestClose={() => setIsMenuOpen(false)}
+        onRequestClose={closeMenu}
         transparent
         visible={isMenuOpen}
       >
-        <View style={styles.menuOverlay}>
+        <View {...dismissSwipe} style={[styles.menuOverlay, horizontalSwipeStyle]}>
           <SafeAreaView style={[styles.menuPanel, { backgroundColor: colors.background }]}> 
             <View style={[styles.menuHeader, { borderColor: colors.border }]}> 
               <Text size="lg" weight="bold">
@@ -156,7 +162,7 @@ export function AppHeader({ authenticated = false }: AppHeaderProps) {
                 accessibilityLabel={t('navigation.closeMenu')}
                 accessibilityRole="button"
                 hitSlop={8}
-                onPress={() => setIsMenuOpen(false)}
+                onPress={closeMenu}
                 style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}
               >
                 <Ionicons color={colors.text} name="close" size={28} />
@@ -187,7 +193,7 @@ export function AppHeader({ authenticated = false }: AppHeaderProps) {
           <Pressable
             accessibilityLabel={t('navigation.closeMenu')}
             accessibilityRole="button"
-            onPress={() => setIsMenuOpen(false)}
+            onPress={closeMenu}
             style={styles.menuBackdrop}
           />
         </View>

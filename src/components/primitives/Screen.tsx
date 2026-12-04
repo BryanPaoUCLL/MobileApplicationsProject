@@ -1,6 +1,8 @@
+import { createContext, useContext, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { ScrollView, View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColors } from '../../theme/theme';
+import { horizontalSwipeStyle, useHorizontalSwipe } from '../useHorizontalSwipe';
 
 interface ScreenProps {
   children: React.ReactNode;
@@ -9,38 +11,57 @@ interface ScreenProps {
   keyboardShouldPersistTaps?: 'handled';
 }
 
+type SwipeHandler = (() => void) | null;
+const EdgeSwipeContext = createContext<Dispatch<SetStateAction<SwipeHandler>> | null>(null);
+const EDGE_WIDTH = 72;
+
+export function useScreenEdgeSwipe(onSwipe: () => void, enabled: boolean) {
+  const setHandler = useContext(EdgeSwipeContext);
+
+  useEffect(() => {
+    if (!setHandler || !enabled) return;
+    setHandler(() => onSwipe);
+    return () => {
+      setHandler(null);
+    };
+  }, [enabled, onSwipe, setHandler]);
+}
+
 export function Screen({ children, padding = 'md', scrollable = true, keyboardShouldPersistTaps }: ScreenProps) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const [edgeSwipeHandler, setEdgeSwipeHandler] = useState<SwipeHandler>(null);
+  const swipeHandlers = useHorizontalSwipe(edgeSwipeHandler, 'right', EDGE_WIDTH);
+  const swipeStyle = edgeSwipeHandler ? horizontalSwipeStyle : undefined;
   const paddingValue = paddingValues[padding];
   const safeAreaStyle = {
     paddingTop: paddingValue + insets.top,
     paddingBottom: paddingValue + insets.bottom,
   };
 
-  if (!scrollable) {
-    return (
+  // Observe touch events without taking the responder from scroll views or controls.
+  return (
+    <EdgeSwipeContext.Provider value={setEdgeSwipeHandler}>
       <View
+        {...swipeHandlers}
         style={[
           styles.container,
-          styles[padding],
-          safeAreaStyle,
+          swipeStyle,
           { backgroundColor: colors.background },
+          !scrollable && [styles[padding], safeAreaStyle],
         ]}
       >
-        {children}
+        {scrollable ? (
+          <ScrollView
+            keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+            style={[styles.scroll, swipeStyle]}
+            contentContainerStyle={[styles.content, styles[padding], safeAreaStyle]}
+          >
+            {children}
+          </ScrollView>
+        ) : children}
       </View>
-    );
-  }
-
-  return (
-    <ScrollView
-      keyboardShouldPersistTaps={keyboardShouldPersistTaps}
-      style={[styles.scroll, { backgroundColor: colors.background }]}
-      contentContainerStyle={[styles.content, styles[padding], safeAreaStyle]}
-    >
-      {children}
-    </ScrollView>
+    </EdgeSwipeContext.Provider>
   );
 }
 
