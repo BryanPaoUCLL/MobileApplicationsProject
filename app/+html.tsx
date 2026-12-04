@@ -9,11 +9,27 @@ const initialBackground = `
   }
 `;
 
+// Strip the key before Expo Router reads a link created by an older build.
+const cleanLegacyRouterUrl = `
+  (() => {
+    function clean() {
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has('__EXPO_ROUTER_key')) return;
+      url.searchParams.delete('__EXPO_ROUTER_key');
+      window.history.replaceState(window.history.state, '', url);
+    }
+
+    clean();
+    window.addEventListener('popstate', clean);
+  })();
+`;
+
 export default function RootHtml({ children }: PropsWithChildren) {
   return (
     <html lang="en">
       <head>
         <meta charSet="utf-8" />
+        <script dangerouslySetInnerHTML={{ __html: cleanLegacyRouterUrl }} />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta
           name="viewport"

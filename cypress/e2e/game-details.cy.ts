@@ -176,6 +176,7 @@ describe('Game details', () => {
 
     cy.contains('div:visible', /^Settings$/).click();
     cy.location('pathname').should('eq', '/settings');
+    cy.location('search').should('equal', '');
     cy.get('[role="radiogroup"][aria-label="Preferred currency"]').within(() => {
       cy.contains('[role="radio"]', 'EUR').should('have.attr', 'aria-checked', 'true');
       cy.contains('[role="radio"]', 'JPY').click();
@@ -257,6 +258,7 @@ describe('Game details', () => {
       cy.contains('button', 'Older purchase 6').scrollIntoView().click();
     });
     cy.location('pathname').should('eq', '/game');
+    cy.location('search').should('not.include', '__EXPO_ROUTER_key');
     cy.contains('Back to History').click();
     cy.location('pathname').should('eq', '/history');
     cy.get('[role="tab"][aria-label="Overview"]:visible').click();
@@ -274,8 +276,13 @@ describe('Game details', () => {
 
   it('lets guests browse all nine cards on mobile and prompts them to log in to track one', () => {
     cy.viewport(390, 844);
-    cy.visit('/game?name=Genshin%20Impact');
+    cy.visit('/game?name=Genshin%20Impact&__EXPO_ROUTER_key=legacy');
     cy.wait('@readGame');
+    cy.location('search').should((search) => {
+      const params = new URLSearchParams(search);
+      expect(params.has('__EXPO_ROUTER_key')).to.equal(false);
+      expect(params.get('name')).to.equal('Genshin Impact');
+    });
     cy.get('[data-testid^="offer-"]').should('have.length', 9);
     cy.contains('Your purchase history').should('not.exist');
     cy.get('[data-testid="offer-genesis-crystals-6480"]').scrollIntoView().within(() => {

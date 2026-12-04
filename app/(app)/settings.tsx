@@ -67,7 +67,7 @@ export default function SettingsScreen() {
           ) : (
             <>
               <Text color={colors.mutedText}>{t('settings.profileGuest')}</Text>
-              <StyledButton label={t('common.login')} onPress={() => router.push('/login')} />
+              <StyledButton label={t('common.login')} onPress={() => router.navigate('/login')} />
             </>
           )}
         </View>

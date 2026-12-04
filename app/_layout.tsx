@@ -15,17 +15,10 @@ import i18n, { getSupportedLanguage } from '../src/i18n';
 export default function RootLayout() {
   const initializeAuth = useAuthStore((state) => state.initialize);
   const initializeAppearance = useAppearanceStore((state) => state.initialize);
-  const initializeLanguage = useLanguageStore((state) => state.initialize);
-  const languagePreference = useLanguageStore((state) => state.preference);
-  const languageReady = useLanguageStore((state) => state.ready);
   const colorScheme = useAppColorScheme();
   const isDark = colorScheme === 'dark';
   const colors = getThemeColors(colorScheme);
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
-  const locales = useLocales();
-  const language = languagePreference === 'system'
-    ? getSupportedLanguage(locales[0]?.languageCode ?? null)
-    : languagePreference;
 
   useEffect(() => {
     void initializeAuth();
@@ -36,20 +29,8 @@ export default function RootLayout() {
   }, [initializeAppearance]);
 
   useEffect(() => {
-    void initializeLanguage();
-  }, [initializeLanguage]);
-
-  useEffect(() => {
     void setBackgroundColorAsync(colors.background).catch(() => undefined);
   }, [colors.background]);
-
-  useEffect(() => {
-    if (!languageReady) return;
-    startTransition(() => {
-      if (i18n.resolvedLanguage !== language) void i18n.changeLanguage(language);
-      if (Platform.OS === 'web') document.documentElement.lang = language;
-    });
-  }, [language, languageReady]);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || !('serviceWorker' in navigator)) {
@@ -100,8 +81,31 @@ export default function RootLayout() {
         },
       }}>
         <StatusBar style={isDark ? 'light' : 'dark'} />
+        <LanguageSync />
         <Slot />
       </ThemeProvider>
     </SafeAreaProvider>
   );
+}
+
+function LanguageSync() {
+  const initialize = useLanguageStore((state) => state.initialize);
+  const preference = useLanguageStore((state) => state.preference);
+  const ready = useLanguageStore((state) => state.ready);
+  const locales = useLocales();
+  const language = preference === 'system' ? getSupportedLanguage(locales[0]?.languageCode ?? null) : preference;
+
+  useEffect(() => {
+    void initialize();
+  }, [initialize]);
+
+  useEffect(() => {
+    if (!ready) return;
+    startTransition(() => {
+      if (i18n.resolvedLanguage !== language) void i18n.changeLanguage(language);
+      if (Platform.OS === 'web') document.documentElement.lang = language;
+    });
+  }, [language, ready]);
+
+  return null;
 }

@@ -160,7 +160,6 @@ export default function GamesScreen() {
             <Link
               key={game.id}
               href={{ pathname: '/game', params: { name: game.name, from: 'games' } }}
-              push
               asChild
               style={[
                 styles.gameCard,

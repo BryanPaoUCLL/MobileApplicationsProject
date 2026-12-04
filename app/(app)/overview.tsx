@@ -49,7 +49,7 @@ function OverviewContent({ userId }: { userId?: string }) {
 		if (gameName) purchasesByGame.set(gameName, (purchasesByGame.get(gameName) ?? 0) + 1);
 	}
 	const topGame = [...purchasesByGame].sort((first, second) => second[1] - first[1])[0]?.[0];
-	const openGame = (name: string) => router.push({ pathname: "/game", params: { name } });
+	const openGame = (name: string) => router.navigate({ pathname: "/game", params: { name } });
 
 	return (
 		<Screen padding="none" scrollable={false}>
@@ -148,7 +148,7 @@ function OverviewContent({ userId }: { userId?: string }) {
 						{isAuthenticated && state.status === "ready" && recentPurchases.length === 0 && (
 							<>
 								<Text color={colors.mutedText}>{t("overview.noPurchases")}</Text>
-								<StyledButton variant="secondary" label={t("navigation.games")} onPress={() => router.push("/games")} />
+								<StyledButton variant="secondary" label={t("navigation.games")} onPress={() => router.navigate("/games")} />
 							</>
 						)}
 
@@ -172,7 +172,7 @@ function OverviewContent({ userId }: { userId?: string }) {
 								</Text>
 								<Pressable
 									accessibilityRole="button"
-									onPress={() => router.push("/login")}
+									onPress={() => router.navigate("/login")}
 									style={({ pressed }) => [
 										styles.loginButton,
 										{ backgroundColor: pressed ? colors.accentPressed : colors.accent },

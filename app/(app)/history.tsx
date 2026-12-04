@@ -52,7 +52,7 @@ function HistoryContent({ userId }: { userId?: string }) {
           !userId ? (
             <View style={styles.message}>
               <Text color={colors.mutedText}>{t('history.loginPrompt')}</Text>
-              <StyledButton label={t('common.login')} onPress={() => router.push('/login')} />
+              <StyledButton label={t('common.login')} onPress={() => router.navigate('/login')} />
             </View>
           ) : state.status === 'loading' ? <Spinner color={colors.accentText} /> : (
             <View style={styles.message}>
@@ -64,7 +64,7 @@ function HistoryContent({ userId }: { userId?: string }) {
               ) : (
                 <>
                   <Text color={colors.mutedText}>{t('overview.noPurchases')}</Text>
-                  <StyledButton label={t('navigation.games')} variant="secondary" onPress={() => router.push('/games')} />
+                  <StyledButton label={t('navigation.games')} variant="secondary" onPress={() => router.navigate('/games')} />
                 </>
               )}
             </View>
@@ -81,7 +81,7 @@ function HistoryContent({ userId }: { userId?: string }) {
                 : undefined}
               removal={removal}
               onRemove={(id) => void remove(id)}
-              onOpenGame={(name) => router.push({ pathname: '/game', params: { name, from: 'history' } })}
+              onOpenGame={(name) => router.navigate({ pathname: '/game', params: { name, from: 'history' } })}
             />
           );
         }}

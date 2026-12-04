@@ -29,7 +29,7 @@ export function AppHeader({ authenticated = false }: AppHeaderProps) {
 
   const navigate = (path: '/' | '/login' | '/overview' | '/games' | '/settings') => {
     setIsMenuOpen(false);
-    router.push(path);
+    router.navigate(path);
   };
 
   const handleLogout = async () => {

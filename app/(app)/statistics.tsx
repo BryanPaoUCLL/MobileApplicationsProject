@@ -39,7 +39,7 @@ export default function StatisticsScreen() {
               <Text color={colors.mutedText} align="center">{t('statistics.loginPromptDescription')}</Text>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => router.push('/login')}
+                onPress={() => router.navigate('/login')}
                 style={({ pressed }) => [
                   styles.loginButton,
                   { backgroundColor: pressed ? colors.accentPressed : colors.accent },
@@ -81,7 +81,7 @@ function StatisticsContent({ userId }: { userId: string }) {
     return (
       <View style={styles.section}>
         <Text color={colors.mutedText}>{t('overview.noPurchases')}</Text>
-        <StyledButton label={t('navigation.games')} variant="secondary" onPress={() => router.push('/games')} />
+        <StyledButton label={t('navigation.games')} variant="secondary" onPress={() => router.navigate('/games')} />
       </View>
     );
   }

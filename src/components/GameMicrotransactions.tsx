@@ -64,7 +64,7 @@ export function GameMicrotransactions({ userId, gameId, gameName }: {
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`${action}. ${offer.name}. ${price}`}
-                        onPress={() => userId ? setSelectedOffer(offer) : router.push('/login')}
+                        onPress={() => userId ? setSelectedOffer(offer) : router.navigate('/login')}
                         style={({ pressed }) => [styles.logButton, {
                           backgroundColor: pressed ? colors.accentPressed : colors.accent,
                         }]}

@@ -28,7 +28,7 @@ export default function LandingScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push(isAuthenticated ? '/overview' : '/login')}
+            onPress={() => router.navigate(isAuthenticated ? '/overview' : '/login')}
             style={({ pressed }) => [
               styles.primaryButton,
               { backgroundColor: pressed ? colors.accentPressed : colors.accent },
