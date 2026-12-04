@@ -194,13 +194,26 @@ describe('Game details', () => {
     cy.get('[role="tab"][aria-label="Statistics"]:visible').click();
     cy.location('pathname').should('eq', '/statistics');
     cy.contains('Conversion unavailable. Showing statistics by original currency.').should('be.visible');
+    cy.get('[data-testid="monthly-spending-EUR"]').should('exist');
+    cy.get('[data-testid="monthly-spending-JPY"]').should('exist');
     cy.contains('€4.99').should('exist');
     cy.contains(/¥1,000/).should('exist');
     cy.contains('button', /^Try again$/).click();
     cy.contains('Total spent').parent().contains(/¥1,998/).should('be.visible');
     cy.contains('Average purchase').parent().contains(/¥999/).should('be.visible');
-    cy.contains('Daily rewards pass').parent().contains(/¥998/).should('be.visible');
-    cy.contains('Virtual currency').parent().contains(/¥1,000/).should('be.visible');
+    cy.get('[data-testid="monthly-spending-EUR"]').should('not.exist');
+    const now = new Date();
+    const monthFormat = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' });
+    const thisMonth = monthFormat.format(now);
+    const nowTotal = thisMonth === monthFormat.format(yesterday) ? '1,998' : '998';
+    const zeroMonth = monthFormat.format(new Date(now.getFullYear(), now.getMonth() - 2, 1));
+    cy.get('[data-testid="monthly-spending-JPY"]').within(() => {
+      cy.get('[role="radio"]').should('have.length', 12);
+      cy.get(`[aria-label="${thisMonth}, JP¥${nowTotal}"]`).should('have.attr', 'aria-checked', 'true');
+      cy.get(`[aria-label="${zeroMonth}, JP¥0"]`).click().should('have.attr', 'aria-checked', 'true');
+    });
+    cy.contains('Daily rewards pass').parent().contains(/¥998/).scrollIntoView().should('be.visible');
+    cy.contains('Virtual currency').parent().contains(/¥1,000/).scrollIntoView().should('be.visible');
     cy.contains('Spending by game').parent().contains('Genshin Impact').should('exist');
     cy.get('[role="tab"][aria-label="Overview"]:visible').click();
     cy.location('pathname').should('eq', '/overview');
@@ -272,6 +285,26 @@ describe('Game details', () => {
     cy.contains('Older purchase 6').should('exist');
     cy.get('[role="tab"][aria-label="Statistics"]:visible').click();
     cy.contains('Total spent').parent().contains(/¥2,500/).should('be.visible');
+
+    const olderMonth = new Date(now.getFullYear(), now.getMonth() - 14, 15);
+    cy.then(() => {
+      recorded.set('previous-year-purchase', {
+        id: 'previous-year-purchase',
+        amount_minor: 750,
+        quantity: 1,
+        purchased_at: olderMonth.toISOString(),
+        currencies: { code: 'JPY', minor_unit: 0 },
+        products: { name: 'Previous year purchase', category_slug: 'virtual_currency', games: { name: 'Genshin Impact' } },
+      });
+    });
+    cy.viewport(390, 844);
+    cy.reload();
+    cy.get('[data-testid="monthly-spending-JPY"]').within(() => {
+      cy.get('[aria-label="Earlier months"]').click();
+      cy.get(`[aria-label="${monthFormat.format(olderMonth)}, JP¥750"]`).click().should('have.attr', 'aria-checked', 'true');
+      cy.get('[aria-label="Later months"]').click();
+      cy.get(`[aria-label="${thisMonth}, JP¥0"]`).should('have.attr', 'aria-checked', 'true');
+    });
   });
 
   it('opens and closes the mobile menu with swipes and buttons', () => {

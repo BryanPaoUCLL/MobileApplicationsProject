@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AppHeader } from '../../src/components/AppHeader';
+import { MonthlySpendingChart } from '../../src/components/MonthlySpendingChart';
 import { Screen } from '../../src/components/primitives/Screen';
 import { Spinner } from '../../src/components/primitives/Spinner';
 import { Text } from '../../src/components/primitives/Text';
@@ -154,6 +155,7 @@ function StatisticsBreakdown({ amounts, currency }: { amounts: PurchaseAmount[];
         <StatisticCard label={t('statistics.totalSpent')} value={format(total)} />
         <StatisticCard label={t('statistics.averagePurchase')} value={format(average)} />
       </View>
+      <MonthlySpendingChart key={currency.code} amounts={amounts} currency={currency} />
       <View style={styles.section}>
         <Text size="lg" weight="bold">{t('statistics.byCategory')}</Text>
         <View style={[styles.card, cardColors]}>
