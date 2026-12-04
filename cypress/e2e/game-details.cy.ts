@@ -282,32 +282,75 @@ describe('Game details', () => {
     const closeButton = '[aria-label="Close navigation menu"]';
     cy.get(openButton).should('be.visible');
 
-    function swipe(selector: string, startX: number, startY: number, endX: number, endY: number) {
+    function touch(selector: string, event: 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel', x: number, y: number) {
       cy.get(selector).first().then(([$target]) => {
         const browser = $target.ownerDocument.defaultView as Window & typeof globalThis;
-        const start = new browser.Touch({ identifier: 1, target: $target, pageX: startX, pageY: startY });
-        const end = new browser.Touch({ identifier: 1, target: $target, pageX: endX, pageY: endY });
-        $target.dispatchEvent(new browser.TouchEvent('touchstart', { bubbles: true, touches: [start], changedTouches: [start] }));
-        $target.dispatchEvent(new browser.TouchEvent('touchmove', { bubbles: true, touches: [end], changedTouches: [end] }));
-        $target.dispatchEvent(new browser.TouchEvent('touchend', { bubbles: true, changedTouches: [end] }));
+        const finger = new browser.Touch({ identifier: 1, target: $target, pageX: x, pageY: y });
+        $target.dispatchEvent(new browser.TouchEvent(event, {
+          bubbles: true,
+          touches: event === 'touchstart' || event === 'touchmove' ? [finger] : [],
+          changedTouches: [finger],
+        }));
       });
     }
 
     const gameDetails = '[data-testid="game-details"]';
-    swipe(gameDetails, 35, 200, 45, 320);
-    cy.get(closeButton).should('not.exist');
-    swipe(gameDetails, 100, 200, 210, 205);
-    cy.get(closeButton).should('not.exist');
-    swipe(gameDetails, 55, 200, 104, 210);
-    cy.get(closeButton).first().should('be.visible');
-    swipe(closeButton, 140, 200, 210, 205);
-    cy.get(closeButton).first().should('be.visible');
-    swipe(closeButton, 200, 200, 145, 210);
-    cy.get(closeButton).should('not.exist');
+    const panel = '[data-testid="mobile-menu-panel"]';
+    const expectPanelX = (x: number) => cy.get(panel).should(([$panel]) => {
+      expect($panel.getBoundingClientRect().left).to.be.closeTo(x, 1);
+    });
+
+    touch(gameDetails, 'touchstart', 35, 200);
+    touch(gameDetails, 'touchmove', 45, 320);
+    touch(gameDetails, 'touchend', 45, 320);
+    cy.get(panel).should('not.exist');
+    touch(gameDetails, 'touchstart', 100, 200);
+    touch(gameDetails, 'touchmove', 210, 205);
+    touch(gameDetails, 'touchend', 210, 205);
+    cy.get(panel).should('not.exist');
+
+    touch(gameDetails, 'touchstart', 55, 200);
+    touch(gameDetails, 'touchmove', 155, 210);
+    expectPanelX(-220);
+    touch(gameDetails, 'touchmove', 85, 210);
+    expectPanelX(-290);
+    touch(gameDetails, 'touchend', 85, 210);
+    cy.get(panel).should('not.exist');
+
+    touch(gameDetails, 'touchstart', 55, 200);
+    touch(gameDetails, 'touchmove', 105, 210);
+    expectPanelX(-270);
+    touch(gameDetails, 'touchend', 55, 200);
+    expectPanelX(0);
+
+    touch(panel, 'touchstart', 240, 200);
+    touch(panel, 'touchmove', 190, 210);
+    expectPanelX(-50);
+    touch(panel, 'touchend', 190, 210);
+    cy.get(panel).contains('[role="button"]', /^Settings$/).then(([$button]) => $button.click());
+    cy.location('pathname').should('eq', '/game');
+    expectPanelX(0);
+
+    touch(panel, 'touchstart', 240, 200);
+    touch(panel, 'touchmove', 105, 210);
+    expectPanelX(-135);
+    touch(panel, 'touchend', 105, 210);
+    cy.get(panel).should('not.exist');
     cy.location('pathname').should('eq', '/game');
     cy.get(openButton).click();
-    cy.get(closeButton).first().should('be.visible').click();
-    cy.get(closeButton).should('not.exist');
+    expectPanelX(0);
+    cy.get(panel).find(closeButton).click();
+    cy.get(panel).should('not.exist');
+
+    touch(gameDetails, 'touchstart', 55, 200);
+    touch(gameDetails, 'touchmove', 105, 210);
+    expectPanelX(-270);
+    touch(gameDetails, 'touchcancel', 105, 210);
+    expectPanelX(0);
+    touch(panel, 'touchstart', 180, 260);
+    touch(panel, 'touchend', 180, 260);
+    cy.get(panel).contains('[role="button"]', /^Settings$/).click();
+    cy.location('pathname').should('eq', '/settings');
   });
 
   it('lets guests browse all nine cards on mobile and prompts them to log in to track one', () => {

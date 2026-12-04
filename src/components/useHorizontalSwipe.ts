@@ -1,8 +1,14 @@
 import { useRef } from 'react';
 import { Platform, type GestureResponderEvent, type ViewStyle } from 'react-native';
 
-const SWIPE_DISTANCE = 44;
+const DRAG_SLOP = 10;
 const HORIZONTAL_RATIO = 1.25;
+
+export interface HorizontalSwipe {
+  onDrag: (distance: number) => void;
+  onRelease: (distance: number) => void;
+  onCancel: () => void;
+}
 
 // Keep vertical scrolling and pinch zoom available on touch browsers.
 export const horizontalSwipeStyle: ViewStyle | undefined = Platform.OS === 'web'
@@ -10,48 +16,57 @@ export const horizontalSwipeStyle: ViewStyle | undefined = Platform.OS === 'web'
   : undefined;
 
 export function useHorizontalSwipe(
-  onSwipe: (() => void) | null,
+  gesture: HorizontalSwipe | null,
   direction: 'left' | 'right',
   startWithin?: number,
 ) {
-  const start = useRef<{ x: number; y: number; id: string } | null>(null);
+  const start = useRef<{ x: number; y: number; id: string; distance: number | null } | null>(null);
 
-  function reset() {
-    start.current = null;
-  }
-
-  function track(touch: GestureResponderEvent['nativeEvent']) {
+  function cancel() {
     const origin = start.current;
-    if (!origin || touch.identifier !== origin.id) return;
-
-    const horizontal = (touch.pageX - origin.x) * (direction === 'right' ? 1 : -1);
-    const vertical = Math.abs(touch.pageY - origin.y);
-    if (horizontal < -16 || (vertical > 24 && vertical > horizontal)) {
-      reset();
-    } else if (horizontal >= SWIPE_DISTANCE && horizontal >= vertical * HORIZONTAL_RATIO) {
-      reset();
-      onSwipe?.();
-    }
+    start.current = null;
+    if (origin && origin.distance !== null) gesture?.onCancel();
   }
 
-  if (!onSwipe) return undefined;
+  function settle() {
+    const origin = start.current;
+    start.current = null;
+    // A scroll view or browser can interrupt a drag after it has moved the panel.
+    if (origin && origin.distance !== null) gesture?.onRelease(origin.distance);
+  }
+
+  if (!gesture) return undefined;
 
   return {
     onTouchStart({ nativeEvent }: GestureResponderEvent) {
       const touch = nativeEvent.touches[0];
+      cancel();
       start.current = nativeEvent.touches.length === 1 && (startWithin === undefined || touch.pageX <= startWithin)
-        ? { x: touch.pageX, y: touch.pageY, id: touch.identifier }
+        ? { x: touch.pageX, y: touch.pageY, id: touch.identifier, distance: null }
         : null;
     },
     onTouchMove({ nativeEvent }: GestureResponderEvent) {
-      if (nativeEvent.touches.length === 1) track(nativeEvent.touches[0]);
-      else reset();
+      const origin = start.current;
+      if (!origin) return;
+      const touch = nativeEvent.touches[0];
+      if (nativeEvent.touches.length !== 1 || touch.identifier !== origin.id) {
+        cancel();
+        return;
+      }
+
+      const distance = (touch.pageX - origin.x) * (direction === 'right' ? 1 : -1);
+      if (origin.distance === null) {
+        const vertical = Math.abs(touch.pageY - origin.y);
+        if (distance < -DRAG_SLOP || (vertical > DRAG_SLOP && vertical > distance)) {
+          cancel();
+          return;
+        }
+        if (distance < DRAG_SLOP || distance < vertical * HORIZONTAL_RATIO) return;
+      }
+      origin.distance = Math.max(0, distance);
+      gesture.onDrag(origin.distance);
     },
-    onTouchEnd({ nativeEvent }: GestureResponderEvent) {
-      const touch = nativeEvent.changedTouches[0];
-      if (nativeEvent.touches.length === 0 && touch) track(touch);
-      reset();
-    },
-    onTouchCancel: reset,
+    onTouchEnd: settle,
+    onTouchCancel: settle,
   };
 }
