@@ -305,6 +305,28 @@ describe('Game details', () => {
       cy.get('[aria-label="Later months"]').click();
       cy.get(`[aria-label="${thisMonth}, JP¥0"]`).should('have.attr', 'aria-checked', 'true');
     });
+
+    cy.then(() => {
+      recorded.set('current-month-purchase', {
+        id: 'current-month-purchase',
+        amount_minor: 500,
+        quantity: 1,
+        purchased_at: now.toISOString(),
+        currencies: { code: 'JPY', minor_unit: 0 },
+        products: { name: 'Current month purchase', category_slug: 'virtual_currency', games: { name: 'Genshin Impact' } },
+      });
+    });
+    cy.visit('/history');
+    const currentMonthHeading = new Intl.DateTimeFormat('en', { month: 'long' }).format(now);
+    cy.get('[data-testid="history-purchases"]').within(() => {
+      cy.get('[data-testid="history-month"]').first().should('have.text', currentMonthHeading);
+      cy.contains('Current month purchase').should('exist');
+    });
+    cy.get('[data-testid="history-purchases"]').scrollTo('bottom', { ensureScrollable: false });
+    cy.get('[data-testid="history-purchases"]').within(() => {
+      cy.get('[data-testid="history-month"]').last().should('have.text', monthFormat.format(olderMonth));
+      cy.contains('Previous year purchase').should('exist');
+    });
   });
 
   it('opens and closes the mobile menu with swipes and buttons', () => {
